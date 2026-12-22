@@ -5,6 +5,9 @@ import { profileRoutes } from './modules/profile/profile.routes.js';
 import { catalogRoutes } from './modules/catalog/catalog.routes.js';
 import { cartRoutes } from './modules/cart/cart.routes.js';
 import { orderRoutes } from './modules/orders/order.routes.js';
+import { requireMcpAuth } from './middleware/auth.js';
+import { loadUser } from './middleware/user.js';
+import { mcpRoute } from './modules/mcp/server.js';
 import { errorHandler } from './middleware/error.js';
 
 export const app = express();
@@ -18,6 +21,6 @@ app.use('/api/profile', profileRoutes);
 app.use('/api/restaurants', catalogRoutes);
 app.use('/api/cart', cartRoutes);
 app.use('/api/orders', orderRoutes);
-// next modules mount their routes here
+app.all('/mcp', requireMcpAuth, loadUser, mcpRoute);
 
 app.use(errorHandler);
