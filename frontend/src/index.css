@@ -1,0 +1,10 @@
+:root { color-scheme: light dark; --accent: #b4235a; font-family: system-ui, sans-serif; }
+main { max-width: 24rem; margin: 3rem auto; padding: 0 1rem; }
+form, label { display: flex; flex-direction: column; gap: .35rem; }
+form { gap: 1rem; }
+input, select, button { font: inherit; padding: .55rem; }
+.check { flex-direction: row; display: inline-flex; margin-right: .75rem; }
+button { background: var(--accent); color: #fff; border: 0; border-radius: 6px; cursor: pointer; }
+button.link { background: none; color: inherit; text-decoration: underline; }
+code { word-break: break-all; }
+[role=alert] { color: var(--accent); margin: 0; }
