@@ -1,0 +1,70 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { AIMessage, HumanMessage } from '@langchain/core/messages';
+import { MemorySaver } from '@langchain/langgraph';
+import { buildGraph } from '../src/modules/agent/graph.js';
+import { isYes, spokenAllergens, spokenBudget } from '../src/modules/agent/constraints.js';
+
+const tools = ['add_to_cart', 'preview_order', 'place_order'].map((name) => ({
+  name, description: name, inputSchema: { type: 'object', properties: {} },
+}));
+const ok = (data) => ({ structuredContent: data, content: [{ type: 'text', text: JSON.stringify(data) }] });
+const toolCall = (name, args = {}) =>
+  new AIMessage({ content: '', tool_calls: [{ name, args, id: `${name}-${Math.random()}` }] });
+
+// A scripted model and fake tools: no API key, database or opening hours needed
+function setup(script, total = 300) {
+  const calls = [];
+  const model = { bindTools: () => ({ invoke: async () => script.shift() ?? new AIMessage('ok') }) };
+  const callTool = async (name, args) => {
+    calls.push([name, args]);
+    if (name === 'place_order') return ok({ orderId: 'o1', total, etaMin: 30 });
+    const high = total > 2000 && !args.confirmHighValue;
+    return ok({
+      restaurant: { name: 'R' }, items: [{ qty: 1, name: 'Dosa', lineTotal: total }], total, etaMin: 30,
+      ...(high ? { needsHighValueConfirmation: true } : { confirmationId: 'c1' }),
+    });
+  };
+  const graph = buildGraph({ model, tools, callTool, checkpointer: new MemorySaver() });
+  const config = { configurable: { thread_id: 't' } };
+  const say = async (text) =>
+    (await graph.invoke({ messages: [new HumanMessage(text)] }, config)).messages.at(-1).text;
+  return { say, calls, names: () => calls.map((c) => c[0]) };
+}
+
+test('reads allergies, budget and yes from plain words', () => {
+  assert.deepEqual(spokenAllergens('no peanuts please'), ['peanut']);
+  assert.equal(spokenBudget('something under ₹300 in 30 minutes'), 300);
+  assert.equal(spokenBudget('arrives within 30 minutes'), null);
+  assert.equal(isYes('yes, place it'), true);
+  assert.equal(isYes('yes but make it two'), false);
+});
+
+test('places only after yes, and chat limits are enforced by code', async () => {
+  const { say, calls, names } = setup([toolCall('add_to_cart'), toolCall('preview_order')]);
+  assert.match(await say('dosa under 500, no dairy'), /Reply "yes"/);
+  assert.deepEqual(calls[0][1].excludeAllergens, ['dairy']);
+  assert.equal(calls[1][1].maxTotal, 500);
+  assert.ok(!names().includes('place_order'));
+  assert.match(await say('yes'), /Order placed/);
+});
+
+test('the model cannot place an order or skip the high value check', async () => {
+  const { say, names } = setup([toolCall('place_order', { confirmationId: 'c1' })]);
+  await say('order now');
+  assert.ok(!names().includes('place_order'));
+
+  const big = setup([toolCall('preview_order', { confirmHighValue: true })], 2500);
+  assert.match(await big.say('big order'), /above ₹2000/);
+  assert.match(await big.say('yes'), /once more/);
+  assert.ok(!big.names().includes('place_order'));
+  assert.match(await big.say('yes'), /Order placed/);
+});
+
+test('a change drops the pending confirmation', async () => {
+  const { say, names } = setup([toolCall('preview_order')]);
+  await say('dosa');
+  await say('actually wait');
+  await say('yes');
+  assert.ok(!names().includes('place_order'));
+});

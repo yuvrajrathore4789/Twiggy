@@ -9,6 +9,7 @@ import { requireMcpAuth } from './middleware/auth.js';
 import { loadUser } from './middleware/user.js';
 import { mcpRoute } from './modules/mcp/server.js';
 import { errorHandler } from './middleware/error.js';
+import { chatRoutes } from './modules/agent/chat.routes.js';
 
 export const app = express();
 app.use(express.json({ limit: '100kb' }));
@@ -21,6 +22,7 @@ app.use('/api/profile', profileRoutes);
 app.use('/api/restaurants', catalogRoutes);
 app.use('/api/cart', cartRoutes);
 app.use('/api/orders', orderRoutes);
+app.use('/api/chat', chatRoutes);
 app.all('/mcp', requireMcpAuth, loadUser, mcpRoute);
 
 app.use(errorHandler);
