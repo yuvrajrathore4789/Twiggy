@@ -21,6 +21,24 @@ orderRoutes.post('/', async (req, res) => {
   res.status(201).json(await orders.placeOrder(req.user, confirmationId));
 });
 orderRoutes.get('/', async (req, res) => res.json({ orders: await orders.listOrders(req.user) }));
+
+// Pushes order status to the web app. Declared before /:id so "stream" is not read as an id.
+orderRoutes.get('/stream', async (req, res) => {
+  res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' });
+  const send = async () => {
+    try {
+      const data = { orders: await orders.listOrders(req.user) };
+      res.write(`event: orders\ndata: ${JSON.stringify(data)}\n\n`);
+    } catch (err) {
+      console.error(err);
+      res.end();
+    }
+  };
+  await send();
+  const timer = setInterval(send, 5000);
+  const limit = setTimeout(() => res.end(), 10 * 60 * 1000); // the client reconnects
+  res.on('close', () => { clearInterval(timer); clearTimeout(limit); });
+});
 orderRoutes.get('/:id', async (req, res) => {
   res.json(await orders.trackOrder(req.user, req.params.id));
 });

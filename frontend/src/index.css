@@ -1,10 +1,29 @@
-:root { color-scheme: light dark; --accent: #b4235a; font-family: system-ui, sans-serif; }
-main { max-width: 24rem; margin: 3rem auto; padding: 0 1rem; }
+:root { color-scheme: light dark; --accent: #b4235a; --line: color-mix(in srgb, currentColor 18%, transparent); font-family: system-ui, sans-serif; }
+body { margin: 0; }
+header { display: flex; justify-content: space-between; align-items: center; padding: .6rem 1rem; border-bottom: 1px solid var(--line); }
+main { padding: 1rem; max-width: 62rem; margin: 0 auto; }
+.narrow { max-width: 24rem; margin: 2rem auto; }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; gap: 1rem; }
+[hidden] { display: none !important; }
+@media (max-width: 720px) { .layout { grid-template-columns: minmax(0, 1fr); } }
 form, label { display: flex; flex-direction: column; gap: .35rem; }
 form { gap: 1rem; }
+.row { display: flex; flex-direction: row; gap: .5rem; align-items: center; }
+.row input { flex: 1; min-width: 0; }
 input, select, button { font: inherit; padding: .55rem; }
 .check { flex-direction: row; display: inline-flex; margin-right: .75rem; }
 button { background: var(--accent); color: #fff; border: 0; border-radius: 6px; cursor: pointer; }
+button:disabled { opacity: .6; }
+button.quiet { background: none; color: inherit; border: 1px solid var(--line); }
 button.link { background: none; color: inherit; text-decoration: underline; }
+.chat { display: flex; flex-direction: column; gap: .6rem; height: calc(100vh - 6rem); }
+.log { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: .6rem; }
+.bubble { white-space: pre-wrap; padding: .6rem .8rem; border-radius: 10px; border: 1px solid var(--line); max-width: 85%; align-self: flex-start; }
+.bubble.you { align-self: flex-end; background: var(--accent); color: #fff; }
+.tool { font-size: .8rem; opacity: .75; }
+.card { border: 1px solid var(--line); border-radius: 10px; padding: 0 1rem 1rem; margin-bottom: 1rem; }
+.card h2 { font-size: 1rem; }
+.line { display: flex; justify-content: space-between; align-items: center; gap: .5rem; margin: .5rem 0; }
+.muted { opacity: .7; }
 code { word-break: break-all; }
 [role=alert] { color: var(--accent); margin: 0; }

@@ -1,27 +1,48 @@
-import { useEffect, useState } from 'react';
-import { api, refresh, logout } from './api/client.js';
+import { useCallback, useEffect, useState } from 'react';
+import { refresh, logout } from './api/client.js';
 import AuthForm from './features/auth/AuthForm.jsx';
+import Chat from './features/chat/chat.jsx';
+import CartPanel from './features/cart/Cartpanel.jsx';
+import Orders from './features/orders/Orders.jsx';
+import ProfileForm from './features/profile/ProfileForm.jsx';
 
 export default function App() {
   const [user, setUser] = useState(undefined); // undefined = still checking
-  const [token, setToken] = useState('');
+  const [page, setPage] = useState('chat');
+  const [messages, setMessages] = useState([]);
+  const [version, setVersion] = useState(0); // bump to reload cart and orders
 
   useEffect(() => {
     refresh().then(({ res, data }) => setUser(res.ok ? data.user : null)).catch(() => setUser(null));
   }, []);
 
-  if (user === undefined) return <main>Loading…</main>;
-  if (!user) return <main><AuthForm onLogin={setUser} /></main>;
+  const addUpdate = useCallback((text) => setMessages((all) => [...all, { from: 'genie', text }]), []);
+
+  if (user === undefined) return <main className="narrow">Loading…</main>;
+  if (!user) return <main className="narrow"><AuthForm onLogin={setUser} /></main>;
 
   return (
-    <main>
-      <h1>Hi, {user.email}</h1>
-      <p>{user.diet}, {user.city}, budget ₹{user.budget}</p>
-      <button onClick={async () => setToken((await api('/auth/mcp-token', { method: 'POST' })).token)}>
-        Create MCP token
-      </button>
-      {token && <p>Copy it now, it is shown once: <code>{token}</code></p>}
-      <button className="link" onClick={async () => { await logout(); setUser(null); setToken(''); }}>Log out</button>
-    </main>
+    <>
+      <header>
+        <strong>Twiggy Genie</strong>
+        <nav className="row">
+          <button className="quiet" onClick={() => setPage(page === 'chat' ? 'profile' : 'chat')}>
+            {page === 'chat' ? 'Profile' : 'Back to chat'}
+          </button>
+          <button className="quiet" onClick={async () => { await logout(); setUser(null); setMessages([]); setPage('chat'); }}>
+            Log out
+          </button>
+        </nav>
+      </header>
+      {page === 'profile' && <main><ProfileForm user={user} onSave={setUser} /></main>}
+      {/* Chat stays mounted, so visiting the profile keeps the conversation */}
+      <main className="layout" hidden={page !== 'chat'}>
+        <Chat messages={messages} setMessages={setMessages} onTurnEnd={() => setVersion((v) => v + 1)} />
+        <aside>
+          <CartPanel version={`${version}-${page}`} />
+          <Orders version={version} onUpdate={addUpdate} />
+        </aside>
+      </main>
+    </>
   );
 }
