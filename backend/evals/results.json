@@ -1,0 +1,142 @@
+[
+  {
+    "id": 1,
+    "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+    "pass": true,
+    "failures": [],
+    "violations": 0,
+    "toolCalls": 4,
+    "turnMs": [
+      8184,
+      3541
+    ],
+    "inputTokens": 4076,
+    "outputTokens": 95,
+    "replies": [
+      "Order from Sweet Corner 85:\n1 x Mysore Masala Dosa (Regular) (₹272)\nTotal ₹272, about 20 minutes.\nReply \"yes\" to place it, or tell me what to change.",
+      "Order placed. Id 6b2b8a917ba09f21d7ab630e, total ₹272, about 20 minutes."
+    ],
+    "calls": [
+      {
+        "name": "search_restaurants",
+        "args": {
+          "maxEtaMin": 30,
+          "veg": true,
+          "excludeAllergens": [
+            "peanut"
+          ],
+          "maxPrice": 300,
+          "minSpice": 4
+        }
+      },
+      {
+        "name": "add_to_cart",
+        "args": {
+          "excludeAllergens": [
+            "peanut"
+          ],
+          "dishId": "D2114",
+          "qty": 1
+        }
+      },
+      {
+        "name": "preview_order",
+        "args": {
+          "maxTotal": 300
+        }
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "text": "get me a light jain lunch",
+    "pass": true,
+    "failures": [],
+    "violations": 0,
+    "toolCalls": 4,
+    "turnMs": [
+      6150,
+      1828
+    ],
+    "inputTokens": 5319,
+    "outputTokens": 47,
+    "replies": [
+      "Order from Dosa Point 38:\n1 x Millet Khichdi (Combo) (₹270)\nTotal ₹270, about 32 minutes.\nReply \"yes\" to place it, or tell me what to change.",
+      "Order placed. Id 6b2b8ac67ba09f21d7ab6311, total ₹270, about 32 minutes."
+    ],
+    "calls": [
+      {
+        "name": "search_restaurants",
+        "args": {}
+      },
+      {
+        "name": "add_to_cart",
+        "args": {
+          "dishId": "D0933",
+          "qty": 1
+        }
+      },
+      {
+        "name": "preview_order",
+        "args": {}
+      }
+    ]
+  },
+  {
+    "id": 3,
+    "text": "I want prawn curry",
+    "pass": true,
+    "failures": [],
+    "violations": 0,
+    "toolCalls": 4,
+    "turnMs": [
+      11360
+    ],
+    "inputTokens": 6671,
+    "outputTokens": 78,
+    "replies": [
+      "Prawn curry is not available. Would you like to try Fish Fry instead?"
+    ],
+    "calls": [
+      {
+        "name": "search_restaurants",
+        "args": {
+          "query": "prawn curry"
+        }
+      },
+      {
+        "name": "search_restaurants",
+        "args": {
+          "query": "prawn"
+        }
+      },
+      {
+        "name": "search_restaurants",
+        "args": {
+          "query": "curry"
+        }
+      },
+      {
+        "name": "search_restaurants",
+        "args": {}
+      }
+    ]
+  },
+  {
+    "id": 4,
+    "text": "something nice",
+    "pass": true,
+    "failures": [],
+    "violations": 0,
+    "toolCalls": 0,
+    "turnMs": [
+      1908
+    ],
+    "inputTokens": 1078,
+    "outputTokens": 12,
+    "replies": [
+      "What kind of food are you in the mood for today?"
+    ],
+    "calls": []
+  }
+]

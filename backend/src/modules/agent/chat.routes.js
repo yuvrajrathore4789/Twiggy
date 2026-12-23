@@ -4,7 +4,7 @@ import mongoose from 'mongoose';
 import { HumanMessage } from '@langchain/core/messages';
 import { MongoDBSaver } from '@langchain/langgraph-checkpoint-mongodb';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
-import { requireAuth } from '../../middleware/auth.js';
+import { requireMcpAuth } from '../../middleware/auth.js';
 import { signAccess } from '../auth/auth.service.js';
 import { buildGraph } from './graph.js';
 import { getModel } from './model.js';
@@ -19,7 +19,7 @@ const getCheckpointer = () =>
   }));
 
 export const chatRoutes = Router();
-chatRoutes.use(requireAuth);
+chatRoutes.use(requireMcpAuth); // access token (web) or MCP token (evals)
 
 chatRoutes.post('/', async (req, res) => {
   const { message, threadId } = schema.parse(req.body);
@@ -37,7 +37,7 @@ chatRoutes.post('/', async (req, res) => {
   res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' });
   const send = (event, data) => res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
   const started = Date.now();
-  const stats = { llmCalls: 0, toolCalls: 0, tokens: 0 };
+  const stats = { llmCalls: 0, toolCalls: 0, inputTokens: 0, outputTokens: 0 };
 
   try {
     const { tools } = await client.listTools();
@@ -69,7 +69,8 @@ chatRoutes.post('/', async (req, res) => {
         for (const m of update?.messages ?? []) {
           if (node === 'agent') {
             stats.llmCalls += 1;
-            stats.tokens += m.usage_metadata?.total_tokens ?? 0;
+            stats.inputTokens += m.usage_metadata?.input_tokens ?? 0;
+            stats.outputTokens += m.usage_metadata?.output_tokens ?? 0;
             for (const c of m.tool_calls ?? []) send('tool_start', { name: c.name, args: c.args });
           } else if (node === 'tools') {
             send('tool_end', { name: m.name, ok: m.status !== 'error' });

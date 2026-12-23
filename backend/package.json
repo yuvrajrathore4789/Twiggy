@@ -10,7 +10,8 @@
     "start": "node src/server.js",
     "seed": "node scripts/seed.js",
     "test": "node --test tests/*.test.js",
-    "chat": "node scripts/chat.js"
+    "chat": "node scripts/chat.js",
+    "eval": "node evals/run.js"
   },
   "dependencies": {
     "@langchain/core": "^1.5.6",
