@@ -49,11 +49,15 @@ chatRoutes.post('/', limit, async (req, res) => {
   const started = Date.now();
   const stats = { llmCalls: 0, toolCalls: 0, inputTokens: 0, outputTokens: 0, modelMs: 0, toolMs: 0 };
   const timed = async (name, args) => {
-    const from = Date.now();
+  const from = Date.now();
+    let result;
     try {
-      return await client.callTool({ name, arguments: args });
+      result = await client.callTool({ name, arguments: args });
+      return result;
     } finally {
-      stats.toolMs += Date.now() - from;
+      const ms = Date.now() - from;
+      stats.toolMs += ms;
+      console.log('tool', name, `${ms}ms`, JSON.stringify(args), result?.isError ? result.content[0].text : 'ok');
     }
   };
 
@@ -67,7 +71,10 @@ chatRoutes.post('/', limit, async (req, res) => {
         return timed(name, args);
       },
       getCart: () => timed('view_cart', {}),
-      onModel: (ms) => (stats.modelMs += ms),
+      onModel: (ms) => {
+        stats.modelMs += ms;
+        console.log('model', `${ms}ms`);
+      },
       checkpointer: getCheckpointer(),
     });
     const stream = await graph.stream(

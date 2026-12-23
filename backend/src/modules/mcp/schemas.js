@@ -23,6 +23,7 @@ const suggestion = z.object({
 });
 export const suggestOutput = z.object({
   meal: z.string(), usual: z.array(suggestion), picks: z.array(suggestion),
+  note: z.string().optional(),
 });
 
 export const searchOutput = z.object({

@@ -41,6 +41,15 @@ export async function searchRestaurants(user, f = {}, now = new Date()) {
     .slice(0, 5);
 }
 
+// Says why a search is empty, so the model does not keep retrying
+export async function emptyReason(user, now = new Date()) {
+  const { restaurants } = await catalog();
+  const open = restaurants.some((r) => r.city === user.city && isOpenNow(r, now));
+  return open
+    ? 'No dish matched these filters.'
+    : `No restaurant in ${user.city} is open right now, so changing filters will not help.`;
+}
+
 export async function getMenu(user, restaurantId, extra = [], now = new Date(), diet) {
   const { byId, menus, centres } = await catalog();
   const r = byId.get(restaurantId);

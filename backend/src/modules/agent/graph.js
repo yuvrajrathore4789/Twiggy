@@ -154,6 +154,20 @@ export function buildGraph({ model, tools, callTool, getCart, checkpointer, onMo
     return { pending: again ? data : null, messages: [new AIMessage(text)] };
   };
 
+    // Ends a turn that keeps calling tools, instead of looping until it errors
+  const stuck = ({ messages }) => {
+    const failed = messages.findLast((m) => m.getType() === 'tool' && m.status === 'error');
+    const why = failed ? ` ${failed.text}.` : '';
+    return { messages: [new AIMessage(`I could not finish that.${why} Tell me what to change.`)] };
+  };
+
+  const afterTools = ({ messages, pending }) => {
+    if (pending) return 'confirm';
+    const turn = messages.slice(messages.findLastIndex((m) => m.getType() === 'human'));
+    const rounds = turn.filter((m) => m.getType() === 'ai' && m.tool_calls?.length).length;
+    return rounds >= 4 ? 'stuck' : 'agent';
+  };
+
   const route = ({ messages, pending }) => {
     if (pending) return 'place';
     return /\b(my|the) usual\b/i.test(messages.at(-1).text) ? 'usual' : 'agent';
@@ -169,9 +183,9 @@ export function buildGraph({ model, tools, callTool, getCart, checkpointer, onMo
     .addEdge(START, 'intake')
     .addConditionalEdges('intake', route, ['place', 'usual', 'agent'])
     .addConditionalEdges('agent', (s) => (s.messages.at(-1).tool_calls?.length ? 'tools' : END), ['tools', END])
-    .addConditionalEdges('tools', (s) => (s.pending ? 'confirm' : 'agent'), ['confirm', 'agent'])
-    .addEdge('confirm', END)
-    .addEdge('place', END)
+    .addConditionalEdges('tools', afterTools, ['confirm', 'agent', 'stuck'])
+    .addNode('stuck', stuck)     // next to the other addNode lines
+    .addEdge('stuck', END)       // next to the other addEdge lines
     .addEdge('usual', END)
     .compile({ checkpointer });
 }

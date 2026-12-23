@@ -1,7 +1,7 @@
 import { McpServer, createMcpHandler } from '@modelcontextprotocol/server';
 import { toNodeHandler } from '@modelcontextprotocol/node';
 import { z } from 'zod';
-import { searchRestaurants, getMenu } from '../catalog/search.service.js';
+import { searchRestaurants, getMenu, emptyReason } from '../catalog/search.service.js';
 import { Cart } from '../cart/cart.model.js';
 import { setItem, viewCart, addLimits } from '../cart/cart.service.js';
 import * as orders from '../orders/order.service.js';
@@ -63,12 +63,13 @@ export function buildServer(user) {
       diet: s.diet,
     },
     s.searchOutput,
-    async ({ excludeAllergens, diet, ...filters }) => ({
-      restaurants: await searchRestaurants(user, {
+    async ({ excludeAllergens, diet, ...filters }) => {
+      const restaurants = await searchRestaurants(user, {
         ...filters,
         ...(await cartLimits(user, excludeAllergens, diet)),
-      }),
-    })
+      });
+      return restaurants.length ? { restaurants } : { restaurants, note: await emptyReason(user) };
+    }
   );
 
   tool(

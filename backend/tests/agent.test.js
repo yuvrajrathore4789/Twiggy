@@ -103,3 +103,16 @@ test('my usual is previewed with no model call, then placed on yes', async () =>
   assert.match(await say('yes'), /Order placed/);
   assert.deepEqual(calls, ['get_suggestions', 'add_to_cart', 'preview_order', 'place_order']);
 });
+
+test('a turn that keeps failing stops with a reason instead of looping', async () => {
+  const script = Array.from({ length: 8 }, () => toolCall('add_to_cart', { dishId: 'D1' }));
+  const model = { bindTools: () => ({ invoke: async () => script.shift() }) };
+  const callTool = async () => ({ isError: true, content: [{ type: 'text', text: 'Dosa is closed' }] });
+  const graph = buildGraph({ model, tools, callTool, checkpointer: new MemorySaver() });
+  const out = await graph.invoke(
+    { messages: [new HumanMessage('a dosa')] },
+    { configurable: { thread_id: 's' }, recursionLimit: 14 }
+  );
+  assert.match(out.messages.at(-1).text, /could not finish that\. Dosa is closed/);
+  assert.equal(script.length, 4);
+});

@@ -3,7 +3,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
 import { seed } from '../scripts/seed.js';
-import { searchRestaurants, getMenu } from '../src/modules/catalog/search.service.js';
+import { searchRestaurants, getMenu, emptyReason } from '../src/modules/catalog/search.service.js';
 import { isOpenNow } from '../src/modules/catalog/eta.js';
 
 const noon = new Date('2026-12-22T06:30:00Z'); // 12:00 IST
@@ -37,4 +37,9 @@ test('opening hours that cross midnight, in IST', () => {
   assert.equal(isOpenNow(r, new Date('2026-12-22T19:30:00Z')), true); // 01:00 IST
   assert.equal(isOpenNow(r, noon), false);
   assert.equal(isOpenNow({ ...r, isOpen: false }, new Date('2026-12-22T15:00:00Z')), false);
+});
+
+test('an empty search says whether anything is open', async () => {
+  assert.match(await emptyReason(user, noon), /No dish matched/);
+  assert.match(await emptyReason({ city: 'Nowhere' }, noon), /is open right now/);
 });
