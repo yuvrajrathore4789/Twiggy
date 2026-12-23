@@ -78,3 +78,28 @@ test('reads a stricter diet, nut allergies and Hinglish limits', () => {
   assert.equal(spokenBudget('300 ke andar kuch spicy'), 300);
   assert.equal(spokenBudget('30 minute ke andar'), null);
 });
+
+test('adding a dish previews it without another model call', async () => {
+  const script = [toolCall('add_to_cart', { dishId: 'D1' }), new AIMessage('unused')];
+  const { say, names } = setup(script);
+  assert.match(await say('a dosa'), /Reply "yes"/);
+  assert.deepEqual(names(), ['add_to_cart', 'preview_order']);
+  assert.equal(script.length, 1);
+});
+
+test('my usual is previewed with no model call, then placed on yes', async () => {
+  const calls = [];
+  const model = { bindTools: () => ({ invoke: async () => assert.fail('model was called') }) };
+  const callTool = async (name) => {
+    calls.push(name);
+    if (name === 'get_suggestions') return ok({ usual: [{ id: 'D1' }] });
+    if (name === 'place_order') return ok({ orderId: 'o1', total: 200, etaMin: 30 });
+    return ok({ restaurant: { name: 'R' }, items: [], total: 200, etaMin: 30, confirmationId: 'c1' });
+  };
+  const graph = buildGraph({ model, tools, callTool, checkpointer: new MemorySaver() });
+  const say = async (text) =>
+    (await graph.invoke({ messages: [new HumanMessage(text)] }, { configurable: { thread_id: 'u' } })).messages.at(-1).text;
+  assert.match(await say('order my usual'), /Reply "yes"/);
+  assert.match(await say('yes'), /Order placed/);
+  assert.deepEqual(calls, ['get_suggestions', 'add_to_cart', 'preview_order', 'place_order']);
+});

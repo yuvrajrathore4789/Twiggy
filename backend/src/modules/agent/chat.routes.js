@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import { rateLimit } from 'express-rate-limit';
 import mongoose from 'mongoose';
 import { HumanMessage } from '@langchain/core/messages';
 import { MongoDBSaver } from '@langchain/langgraph-checkpoint-mongodb';
@@ -8,10 +9,10 @@ import { requireMcpAuth } from '../../middleware/auth.js';
 import { signAccess } from '../auth/auth.service.js';
 import { buildGraph } from './graph.js';
 import { getModel } from './model.js';
-import { rateLimit } from 'express-rate-limit';
 
 const schema = z.object({ message: z.string().min(1).max(500), threadId: z.string().max(40).default('main') });
 
+let toolList; // the same for every user, so fetch it once
 let checkpointer;
 const getCheckpointer = () =>
   (checkpointer ||= new MongoDBSaver({
@@ -22,6 +23,7 @@ const getCheckpointer = () =>
 export const chatRoutes = Router();
 chatRoutes.use(requireMcpAuth); // access token (web) or MCP token (evals)
 
+// Per user, so one person cannot use up the model quota
 const limit = rateLimit({
   windowMs: 60 * 1000,
   limit: 15,
@@ -45,18 +47,27 @@ chatRoutes.post('/', limit, async (req, res) => {
   res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' });
   const send = (event, data) => res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
   const started = Date.now();
-  const stats = { llmCalls: 0, toolCalls: 0, inputTokens: 0, outputTokens: 0 };
+  const stats = { llmCalls: 0, toolCalls: 0, inputTokens: 0, outputTokens: 0, modelMs: 0, toolMs: 0 };
+  const timed = async (name, args) => {
+    const from = Date.now();
+    try {
+      return await client.callTool({ name, arguments: args });
+    } finally {
+      stats.toolMs += Date.now() - from;
+    }
+  };
 
   try {
-    const { tools } = await client.listTools();
+    toolList ||= (await client.listTools()).tools;
     const graph = buildGraph({
       model,
-      tools,
+      tools: toolList,
       callTool: (name, args) => {
         stats.toolCalls += 1;
-        return client.callTool({ name, arguments: args });
+        return timed(name, args);
       },
-      getCart: () => client.callTool({ name: 'view_cart', arguments: {} }),
+      getCart: () => timed('view_cart', {}),
+      onModel: (ms) => (stats.modelMs += ms),
       checkpointer: getCheckpointer(),
     });
     const stream = await graph.stream(
@@ -65,6 +76,7 @@ chatRoutes.post('/', limit, async (req, res) => {
         configurable: { thread_id: `${req.userId}:${threadId}` }, // users cannot open each other's threads
         streamMode: ['messages', 'updates'],
         recursionLimit: 14,
+        durability: 'exit', // save the conversation once per turn, not after every step
         signal: AbortSignal.timeout(30000),
       }
     );
@@ -91,7 +103,7 @@ chatRoutes.post('/', limit, async (req, res) => {
     console.error(err);
     const busy = err.status === 429 || /429|quota/i.test(err.message);
     send('error', {
-        error: busy ? 'The AI service is at its limit. Try again in a minute.' : 'Genie could not answer. Please try again.',
+      error: busy ? 'The AI service is at its limit. Try again in a minute.' : 'Genie could not answer. Please try again.',
     });
   } finally {
     const log = { ...stats, ms: Date.now() - started };

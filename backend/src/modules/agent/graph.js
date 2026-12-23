@@ -2,7 +2,6 @@ import { Annotation, MessagesAnnotation, StateGraph, START, END } from '@langcha
 import { AIMessage, SystemMessage, ToolMessage } from '@langchain/core/messages';
 import { spokenAllergens, spokenBudget, spokenDiet, isYes } from './constraints.js';
 
-
 const State = Annotation.Root({
   ...MessagesAnnotation.spec,
   pending: Annotation(), // preview waiting for a "yes"
@@ -20,6 +19,7 @@ const PROMPT = `You are Genie, Twiggy's food ordering assistant. Reply briefly.
 - Ask only when none of those is present, as in "anything good". Then call no tools and ask exactly one short question ending with "?".
 - If a named dish is not available, say so and suggest an alternative. Do not add the alternative without asking.
 - You cannot place orders yourself.
+- Make all cart changes in one reply. The order preview is shown automatically after adding.
 - add_to_cart qty is the final quantity. To swap a dish, set the old one to 0 and add the new one.
 - If a named restaurant is not found, say so.
 - For "my usual", call get_suggestions, add the first usual dish and preview it. If usual is empty, say there is no past order yet.
@@ -45,7 +45,8 @@ const summary = (p) =>
   ].join('\n');
 
 // tools: MCP tool list. callTool(name, args) -> MCP result.
-export function buildGraph({ model, tools, callTool, getCart, checkpointer }) {
+export function buildGraph({ model, tools, callTool, getCart, checkpointer, onModel }) {
+  let cartText; // read once per turn, and again only after the cart changes
   const llm = model.bindTools(
     tools
       .filter((t) => t.name !== 'place_order')
@@ -55,6 +56,7 @@ export function buildGraph({ model, tools, callTool, getCart, checkpointer }) {
   // New user message: note limits said in words, then route
   const intake = ({ messages, pending }) => {
     const text = messages.at(-1).text;
+    cartText = null;
     const update = { allergens: spokenAllergens(text) };
     const budget = spokenBudget(text);
     const diet = spokenDiet(text);
@@ -65,15 +67,19 @@ export function buildGraph({ model, tools, callTool, getCart, checkpointer }) {
   };
 
   const agent = async ({ messages, allergens, budget }) => {
-    // Read fresh each time, so trimmed history never loses what is in the cart
-    const cart = getCart ? (await getCart()).content[0].text : 'unknown';
-    const rules = `Current cart: ${cart}\nAllergies said in chat: ${allergens.join(', ') || 'none'}. Spending limit: ${budget ?? 'none'}.`;
-    return { messages: [await llm.invoke([new SystemMessage(`${PROMPT}\n${rules}`), ...recent(messages)])] };
+    // Read from the database, so trimmed history never loses what is in the cart
+    cartText ??= getCart ? (await getCart()).content[0].text : 'unknown';
+    const rules = `Current cart: ${cartText}\nAllergies said in chat: ${allergens.join(', ') || 'none'}. Spending limit: ${budget ?? 'none'}.`;
+    const started = Date.now();
+    const reply = await llm.invoke([new SystemMessage(`${PROMPT}\n${rules}`), ...recent(messages)]);
+    onModel?.(Date.now() - started);
+    return { messages: [reply] };
   };
 
   const runTools = async ({ messages, allergens, budget, diet }) => {
     const out = [];
     let pending = null;
+    let added = false;
     for (const call of messages.at(-1).tool_calls) {
       const args = { ...call.args };
       if (SEARCHING.includes(call.name)) {
@@ -88,7 +94,11 @@ export function buildGraph({ model, tools, callTool, getCart, checkpointer }) {
         call.name === 'place_order'
           ? { isError: true, content: [{ type: 'text', text: 'Not allowed' }] }
           : await callTool(call.name, args);
-      if (call.name === 'add_to_cart') pending = null;
+      if (call.name === 'add_to_cart') {
+        pending = null;
+        cartText = null;
+        if (!result.isError && args.qty !== 0) added = true;
+      }
       if (call.name === 'preview_order' && !result.isError) pending = result.structuredContent;
       out.push(new ToolMessage({
         tool_call_id: call.id,
@@ -97,7 +107,33 @@ export function buildGraph({ model, tools, callTool, getCart, checkpointer }) {
         status: result.isError ? 'error' : 'success',
       }));
     }
+    // A dish was added: preview it here instead of spending another model call asking for it
+    if (added && !pending) {
+      const preview = await callTool('preview_order', {
+        excludeAllergens: allergens,
+        ...(diet && { diet }),
+        ...(budget && { maxTotal: budget }),
+      });
+      if (!preview.isError) pending = preview.structuredContent;
+    }
     return { messages: out, pending };
+  };
+
+  // "My usual" needs no judgement, so it runs without any model call
+  const usual = async ({ allergens, budget, diet }) => {
+    const say = (text) => ({ messages: [new AIMessage(text)] });
+    const limits = { excludeAllergens: allergens, ...(diet && { diet }) };
+
+    const found = await callTool('get_suggestions', limits);
+    if (found.isError) return say(found.content[0].text);
+    const dish = found.structuredContent.usual[0];
+    if (!dish) return say('None of your past dishes is open and safe right now. Ask me to suggest something.');
+
+    const added = await callTool('add_to_cart', { dishId: dish.id, qty: 1, ...limits });
+    if (added.isError) return say(added.content[0].text);
+    const preview = await callTool('preview_order', { ...limits, ...(budget && { maxTotal: budget }) });
+    if (preview.isError) return say(preview.content[0].text);
+    return { pending: preview.structuredContent, ...say(summary(preview.structuredContent)) };
   };
 
   const confirm = ({ pending }) => ({ messages: [new AIMessage(summary(pending))] });
@@ -118,18 +154,25 @@ export function buildGraph({ model, tools, callTool, getCart, checkpointer }) {
     return { pending: again ? data : null, messages: [new AIMessage(text)] };
   };
 
+  const route = ({ messages, pending }) => {
+    if (pending) return 'place';
+    return /\b(my|the) usual\b/i.test(messages.at(-1).text) ? 'usual' : 'agent';
+  };
+
   return new StateGraph(State)
     .addNode('intake', intake)
     .addNode('agent', agent)
     .addNode('tools', runTools)
     .addNode('confirm', confirm)
     .addNode('place', place)
+    .addNode('usual', usual)
     .addEdge(START, 'intake')
-    .addConditionalEdges('intake', (s) => (s.pending ? 'place' : 'agent'), ['place', 'agent'])
+    .addConditionalEdges('intake', route, ['place', 'usual', 'agent'])
     .addConditionalEdges('agent', (s) => (s.messages.at(-1).tool_calls?.length ? 'tools' : END), ['tools', END])
     .addConditionalEdges('tools', (s) => (s.pending ? 'confirm' : 'agent'), ['confirm', 'agent'])
     .addEdge('confirm', END)
     .addEdge('place', END)
+    .addEdge('usual', END)
     .compile({ checkpointer });
 }
 

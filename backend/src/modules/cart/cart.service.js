@@ -16,12 +16,12 @@ export async function readCart(user, now = new Date()) {
   const cart = await Cart.findOne({ userId: user._id }).lean();
   if (!cart?.items.length) return { cart, items: [], total: 0, problems: [] };
 
-  const { byId, centres } = await catalog();
+  const { byId, menus, centres } = await catalog();
   const r = byId.get(cart.restaurantId);
   const to = user.location?.lat != null ? user.location : centres[user.city];
   const rules = rulesFor(user, cart.extraAllergens, cart.extraDiet);
-  const dishes = await Dish.find({ _id: { $in: cart.items.map((i) => i.dishId) } }).lean();
-  const byDish = new Map(dishes.map((d) => [d._id, d]));
+  const byDish = new Map((menus.get(cart.restaurantId) || []).map((d) => [d._id, d]));
+  const dishes = cart.items.map((i) => byDish.get(i.dishId)).filter(Boolean);
 
   const problems = [];
   try {
