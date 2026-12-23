@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import express from 'express';
 import cookieParser from 'cookie-parser';
 import { authRoutes, evalRoutes } from './modules/auth/auth.routes.js';
@@ -12,6 +14,7 @@ import { errorHandler } from './middleware/error.js';
 import { chatRoutes } from './modules/agent/chat.routes.js';
 
 export const app = express();
+app.set('trust proxy', 1); // the host runs behind a proxy; needed for correct rate limiting
 app.use(express.json({ limit: '100kb' }));
 app.use(cookieParser());
 
@@ -24,5 +27,14 @@ app.use('/api/cart', cartRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api/chat', chatRoutes);
 app.all('/mcp', requireMcpAuth, loadUser, mcpRoute);
+
+// In production, serve the built React app from the same origin
+const dist = fileURLToPath(new URL('../../frontend/dist/', import.meta.url));
+if (existsSync(dist)) {
+  app.use(express.static(dist));
+  app.get('/{*path}', (req, res, next) =>
+    req.path.startsWith('/api') ? next() : res.sendFile('index.html', { root: dist })
+  );
+}
 
 app.use(errorHandler);
