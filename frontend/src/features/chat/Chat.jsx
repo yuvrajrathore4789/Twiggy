@@ -61,7 +61,15 @@ export default function Chat({ messages, setMessages, onTurnEnd }) {
   return (
     <section className="chat">
       <div className="log" aria-live="polite">
-        {!messages.length && <p className="muted">Try “something spicy under ₹300, no peanuts”.</p>}
+        {!messages.length && (
+        <>
+          <p className="muted">Try “something spicy under ₹300, no peanuts”.</p>
+          <div className="row">
+          <button className="quiet" onClick={() => send('order my usual')}>My usual</button>
+          <button className="quiet" onClick={() => send('suggest something for now')}>Suggest something</button>
+        </div>
+        </>
+        )}
         {messages.map((m, i) => (
           <div key={i} className={`bubble ${m.from}`}>
             {m.tools?.map((t, j) => (

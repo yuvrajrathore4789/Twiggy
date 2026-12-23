@@ -17,6 +17,14 @@ const line = z.object({
 });
 const cartPlace = z.object({ id: z.string().optional(), name: z.string().optional() });
 
+const suggestion = z.object({
+  id: z.string(), name: z.string(), price: z.number(), rating: z.number(),
+  restaurantId: z.string(), restaurantName: z.string(), etaMin: z.number(),
+});
+export const suggestOutput = z.object({
+  meal: z.string(), usual: z.array(suggestion), picks: z.array(suggestion),
+});
+
 export const searchOutput = z.object({
   restaurants: z.array(restaurant.extend({ dishes: z.array(dish) })),
 });

@@ -43,9 +43,9 @@ test('MCP needs a token', async () => {
   assert.equal((await fetch(`${base}/mcp`, { method: 'POST' })).status, 401);
 });
 
-test('lists the 8 tools with input and output schemas', async () => {
+test('lists the 9 tools with input and output schemas', async () => {
   const { tools } = await client.listTools();
-  assert.equal(tools.length, 8);
+  assert.equal(tools.length, 9);
   assert.ok(tools.every((t) => t.inputSchema && t.outputSchema));
 });
 
@@ -88,3 +88,4 @@ test('an allergy stated after adding a dish blocks the preview', async () => {
   assert.equal(preview.isError, true);
   assert.match(preview.content[0].text, /contains dairy/);
 });
+

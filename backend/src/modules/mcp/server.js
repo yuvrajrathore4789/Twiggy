@@ -8,6 +8,7 @@ import * as orders from '../orders/order.service.js';
 import { HttpError } from '../../middleware/error.js';
 import * as s from './schemas.js';
 import { stricter } from '../guardrails/rules.js';
+import { getSuggestions } from '../suggest/suggest.service.js';
 
 // Allergies already saved on the cart also apply to search and menus
 async function cartLimits(user, extra = [], diet) {
@@ -79,6 +80,15 @@ export function buildServer(user) {
       const limits = await cartLimits(user, excludeAllergens, diet);
       return getMenu(user, restaurantId, limits.excludeAllergens, new Date(), limits.diet);
     }
+  );
+
+  tool(
+    'get_suggestions',
+    "The user's usual dishes from past orders, and picks for the current time of day. All are safe and open now.",
+    { excludeAllergens: s.allergens, diet: s.diet },
+    s.suggestOutput,
+    async ({ excludeAllergens, diet }) =>
+      getSuggestions(user, await cartLimits(user, excludeAllergens, diet))
   );
 
   tool(
