@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import './sim-speed.js';
 import { test, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
@@ -79,4 +80,10 @@ test('status moves on and cancel is only early', async () => {
   assert.equal((await orders.trackOrder(user, orderId, later(300))).status, 'DELIVERED');
   await assert.rejects(orders.cancelOrder(user, orderId, later(10)), /Cannot cancel/);
   assert.equal((await orders.cancelOrder(user, orderId, later(2))).status, 'CANCELLED');
+});
+
+test('a diet said in chat blocks a dish the profile allows', async () => {
+  const flexible = { ...user, diet: 'nonveg' };
+  await assert.rejects(setItem(flexible, { dishId: meat._id, diet: 'veg' }, noon), /not vegetarian/);
+  await assert.rejects(setItem(flexible, { dishId: meat._id }, noon), /not vegetarian/);
 });

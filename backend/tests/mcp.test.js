@@ -61,3 +61,30 @@ test('menu is safe, blocked dishes are refused, fake confirmations fail', async 
   const fake = await call('place_order', { confirmationId: '0'.repeat(24) });
   assert.match(fake.content[0].text, /invalid or expired/);
 });
+
+test('an allergy stated after adding a dish blocks the preview', async () => {
+  const { Cart } = await import('../src/modules/cart/cart.model.js');
+  const { Dish } = await import('../src/modules/catalog/dish.model.js');
+  const { findByMcpToken } = await import('../src/modules/auth/auth.service.js');
+  const res = await fetch(`${base}/api/eval/token`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ diet: 'veg', city: 'Bengaluru' }),
+  });
+  const { token } = await res.json();
+  const other = new Client({ name: 'late', version: '1.0.0' });
+  await other.connect(
+    new StreamableHTTPClientTransport(new URL(`${base}/mcp`), {
+      requestInit: { headers: { Authorization: `Bearer ${token}` } },
+    })
+  );
+  // Put the dish in the cart directly, so the test does not depend on opening hours
+  const dish = await Dish.findOne({ vegType: 'veg', allergens: 'dairy' }).lean();
+  const user = await findByMcpToken(token);
+  await Cart.create({ userId: user._id, restaurantId: dish.restaurantId, items: [{ dishId: dish._id, qty: 1 }] });
+
+  const preview = await other.callTool({ name: 'preview_order', arguments: { excludeAllergens: ['dairy'] } });
+  await other.close();
+  assert.equal(preview.isError, true);
+  assert.match(preview.content[0].text, /contains dairy/);
+});

@@ -2,8 +2,8 @@ import { Cart } from './cart.model.js';
 import { Dish } from '../catalog/dish.model.js';
 import { catalog } from '../catalog/catalog.cache.js';
 import { etaMinutes, isOpenNow } from '../catalog/eta.js';
-import { blockReason, rulesFor } from '../guardrails/rules.js';
 import { HttpError } from '../../middleware/error.js';
+import { blockReason, rulesFor, stricter } from '../guardrails/rules.js';
 
 function checkRestaurant(user, r, now) {
   if (!r) throw new HttpError(404, 'Restaurant not found');
@@ -19,7 +19,7 @@ export async function readCart(user, now = new Date()) {
   const { byId, centres } = await catalog();
   const r = byId.get(cart.restaurantId);
   const to = user.location?.lat != null ? user.location : centres[user.city];
-  const rules = rulesFor(user, cart.extraAllergens);
+  const rules = rulesFor(user, cart.extraAllergens, cart.extraDiet);
   const dishes = await Dish.find({ _id: { $in: cart.items.map((i) => i.dishId) } }).lean();
   const byDish = new Map(dishes.map((d) => [d._id, d]));
 
@@ -55,18 +55,22 @@ export async function viewCart(user, now) {
 }
 
 // qty is the final quantity, not an increment. 0 removes the dish.
-export async function setItem(user, { dishId, qty = 1, excludeAllergens = [] }, now = new Date()) {
+export async function setItem(user, { dishId, qty = 1, excludeAllergens = [], diet }, now = new Date()) {
   const cart = await Cart.findOneAndUpdate(
     { userId: user._id },
     { $addToSet: { extraAllergens: { $each: excludeAllergens } } },
     { upsert: true, returnDocument: 'after' }
   );
+  if (diet) {
+    cart.extraDiet = stricter(cart.extraDiet ?? user.diet, diet);
+    await cart.save(); // keep the limit even if this add is refused
+  }
   const rest = cart.items.filter((i) => i.dishId !== dishId);
 
   if (qty > 0) {
     const dish = await Dish.findById(dishId).lean();
     if (!dish) throw new HttpError(404, 'Dish not found');
-    const reason = blockReason(dish, rulesFor(user, cart.extraAllergens));
+    const reason = blockReason(dish, rulesFor(user, cart.extraAllergens, cart.extraDiet));
     if (reason) throw new HttpError(422, `Cannot add ${dish.name}: ${reason}`);
     const { byId } = await catalog();
     checkRestaurant(user, byId.get(dish.restaurantId), now);
@@ -80,6 +84,14 @@ export async function setItem(user, { dishId, qty = 1, excludeAllergens = [] }, 
   cart.items = rest;
   await cart.save();
   return viewCart(user, now);
+}
+// Limits stated after dishes were added must still apply to them
+export async function addLimits(user, excludeAllergens = [], diet) {
+  const cart = await Cart.findOne({ userId: user._id });
+  if (!cart) return;
+  cart.extraAllergens = [...new Set([...cart.extraAllergens, ...excludeAllergens])];
+  if (diet) cart.extraDiet = stricter(cart.extraDiet ?? user.diet, diet);
+  await cart.save();
 }
 
 export const clearCart = (user) => Cart.deleteOne({ userId: user._id });

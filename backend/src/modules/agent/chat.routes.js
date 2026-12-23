@@ -8,6 +8,7 @@ import { requireMcpAuth } from '../../middleware/auth.js';
 import { signAccess } from '../auth/auth.service.js';
 import { buildGraph } from './graph.js';
 import { getModel } from './model.js';
+import { rateLimit } from 'express-rate-limit';
 
 const schema = z.object({ message: z.string().min(1).max(500), threadId: z.string().max(40).default('main') });
 
@@ -21,7 +22,14 @@ const getCheckpointer = () =>
 export const chatRoutes = Router();
 chatRoutes.use(requireMcpAuth); // access token (web) or MCP token (evals)
 
-chatRoutes.post('/', async (req, res) => {
+const limit = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 15,
+  keyGenerator: (req) => req.userId,
+  message: { error: 'Too many messages. Wait a minute and try again.' },
+});
+
+chatRoutes.post('/', limit, async (req, res) => {
   const { message, threadId } = schema.parse(req.body);
   const model = getModel();
 
@@ -48,6 +56,7 @@ chatRoutes.post('/', async (req, res) => {
         stats.toolCalls += 1;
         return client.callTool({ name, arguments: args });
       },
+      getCart: () => client.callTool({ name: 'view_cart', arguments: {} }),
       checkpointer: getCheckpointer(),
     });
     const stream = await graph.stream(
@@ -80,7 +89,10 @@ chatRoutes.post('/', async (req, res) => {
     }
   } catch (err) {
     console.error(err);
-    send('error', { error: 'Genie could not answer. Please try again.' });
+    const busy = err.status === 429 || /429|quota/i.test(err.message);
+    send('error', {
+        error: busy ? 'The AI service is at its limit. Try again in a minute.' : 'Genie could not answer. Please try again.',
+    });
   } finally {
     const log = { ...stats, ms: Date.now() - started };
     console.log('chat', JSON.stringify(log));

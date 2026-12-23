@@ -17,7 +17,7 @@ const toRestaurant = (r) => ({
 
 export async function searchRestaurants(user, f = {}, now = new Date()) {
   const { restaurants, menus, centres } = await catalog();
-  const rules = rulesFor(user, f.excludeAllergens);
+  const rules = rulesFor(user, f.excludeAllergens, f.diet);
   const to = locationOf(user, centres);
   const has = (text, part) => !part || text.toLowerCase().includes(part.toLowerCase());
 
@@ -41,11 +41,11 @@ export async function searchRestaurants(user, f = {}, now = new Date()) {
     .slice(0, 5);
 }
 
-export async function getMenu(user, restaurantId, extra = [], now = new Date()) {
+export async function getMenu(user, restaurantId, extra = [], now = new Date(), diet) {
   const { byId, menus, centres } = await catalog();
   const r = byId.get(restaurantId);
   if (!r) throw new HttpError(404, 'Restaurant not found');
-  const rules = rulesFor(user, extra);
+  const rules = rulesFor(user, extra, diet);
   const all = menus.get(r._id) || [];
   const safe = all.filter((d) => !blockReason(d, rules));
   const to = locationOf(user, centres);

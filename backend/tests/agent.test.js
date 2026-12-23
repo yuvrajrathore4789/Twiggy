@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { AIMessage, HumanMessage } from '@langchain/core/messages';
 import { MemorySaver } from '@langchain/langgraph';
 import { buildGraph } from '../src/modules/agent/graph.js';
-import { isYes, spokenAllergens, spokenBudget } from '../src/modules/agent/constraints.js';
+import { isYes, spokenAllergens, spokenBudget, spokenDiet } from '../src/modules/agent/constraints.js';
 
 const tools = ['add_to_cart', 'preview_order', 'place_order'].map((name) => ({
   name, description: name, inputSchema: { type: 'object', properties: {} },
@@ -67,4 +67,14 @@ test('a change drops the pending confirmation', async () => {
   await say('actually wait');
   await say('yes');
   assert.ok(!names().includes('place_order'));
+});
+
+test('reads a stricter diet, nut allergies and Hinglish limits', () => {
+  assert.equal(spokenDiet("I'm vegetarian, order something"), 'veg');
+  assert.equal(spokenDiet('a light jain lunch'), 'jain');
+  assert.equal(spokenDiet('one veg biryani'), null);
+  assert.equal(spokenDiet('I am non-veg'), null);
+  assert.deepEqual(spokenAllergens('I am allergic to nuts'), ['peanut', 'tree_nut']);
+  assert.equal(spokenBudget('300 ke andar kuch spicy'), 300);
+  assert.equal(spokenBudget('30 minute ke andar'), null);
 });

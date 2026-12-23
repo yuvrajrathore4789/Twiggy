@@ -8,8 +8,11 @@ export function blockReason(dish, { diet, allergens = [] }) {
   return null;
 }
 
-// Allergies said in chat are added to the profile's, never removed
-export const rulesFor = (user, extra = []) => ({
-  diet: user.diet,
+const STRICTNESS = ['nonveg', 'eggetarian', 'veg', 'jain'];
+export const stricter = (a, b) => (STRICTNESS.indexOf(b) > STRICTNESS.indexOf(a) ? b : a);
+
+// Limits said in chat are added to the profile's, never removed
+export const rulesFor = (user, extra = [], diet) => ({
+  diet: stricter(user.diet, diet),
   allergens: [...new Set([...user.allergens, ...extra])],
 });

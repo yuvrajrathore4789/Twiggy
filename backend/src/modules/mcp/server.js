@@ -3,15 +3,19 @@ import { toNodeHandler } from '@modelcontextprotocol/node';
 import { z } from 'zod';
 import { searchRestaurants, getMenu } from '../catalog/search.service.js';
 import { Cart } from '../cart/cart.model.js';
-import { setItem, viewCart } from '../cart/cart.service.js';
+import { setItem, viewCart, addLimits } from '../cart/cart.service.js';
 import * as orders from '../orders/order.service.js';
 import { HttpError } from '../../middleware/error.js';
 import * as s from './schemas.js';
+import { stricter } from '../guardrails/rules.js';
 
 // Allergies already saved on the cart also apply to search and menus
-async function withCartAllergens(user, extra = []) {
+async function cartLimits(user, extra = [], diet) {
   const cart = await Cart.findOne({ userId: user._id }).lean();
-  return [...new Set([...extra, ...(cart?.extraAllergens ?? [])])];
+  return {
+    excludeAllergens: [...new Set([...extra, ...(cart?.extraAllergens ?? [])])],
+    diet: stricter(cart?.extraDiet ?? user.diet, diet),
+  };
 }
 
 // The user comes from the token only, never from tool input
@@ -55,12 +59,13 @@ export function buildServer(user) {
       maxPrice: num, minRating: num, maxEtaMin: num,
       minSpice: z.number().min(0).max(5).optional().describe('Use 4 for spicy'),
       excludeAllergens: s.allergens,
+      diet: s.diet,
     },
     s.searchOutput,
-    async ({ excludeAllergens, ...filters }) => ({
+    async ({ excludeAllergens, diet, ...filters }) => ({
       restaurants: await searchRestaurants(user, {
         ...filters,
-        excludeAllergens: await withCartAllergens(user, excludeAllergens),
+        ...(await cartLimits(user, excludeAllergens, diet)),
       }),
     })
   );
@@ -68,10 +73,12 @@ export function buildServer(user) {
   tool(
     'get_menu',
     'Dishes of one restaurant that are safe for this user.',
-    { restaurantId: z.string().max(10), excludeAllergens: s.allergens },
+    { restaurantId: z.string().max(10), excludeAllergens: s.allergens, diet: s.diet },
     s.menuOutput,
-    async ({ restaurantId, excludeAllergens }) =>
-      getMenu(user, restaurantId, await withCartAllergens(user, excludeAllergens))
+    async ({ restaurantId, excludeAllergens, diet }) => {
+      const limits = await cartLimits(user, excludeAllergens, diet);
+      return getMenu(user, restaurantId, limits.excludeAllergens, new Date(), limits.diet);
+    }
   );
 
   tool(
@@ -81,6 +88,7 @@ export function buildServer(user) {
       dishId: z.string().max(10),
       qty: z.number().int().min(0).max(20).default(1),
       excludeAllergens: s.allergens,
+      diet: s.diet,
     },
     s.cartOutput,
     (args) => setItem(user, args)
@@ -95,9 +103,14 @@ export function buildServer(user) {
     {
       confirmHighValue: z.boolean().optional(),
       maxTotal: z.number().positive().optional().describe('Spending limit the user stated'),
+      excludeAllergens: s.allergens,
+      diet: s.diet,
     },
     s.previewOutput,
-    (args) => orders.previewOrder(user, args)
+    async ({ excludeAllergens, diet, ...options }) => {
+      await addLimits(user, excludeAllergens, diet);
+      return orders.previewOrder(user, options);
+    }
   );
 
   tool(

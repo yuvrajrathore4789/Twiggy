@@ -42,3 +42,6 @@ export const orderOutput = z.object({
   orderId: z.string(), status: z.string(), restaurantName: z.string(),
   items: z.array(line), total: z.number(), etaMin: z.number(), placedAt: z.string(),
 });
+
+export const diet = z.enum(['eggetarian', 'veg', 'jain']).optional()
+  .describe('A stricter diet the user stated in this conversation');
