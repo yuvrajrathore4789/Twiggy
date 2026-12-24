@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react';
 import { api, stream } from '../../api/client.js';
 
 const label = (s) => s.replaceAll('_', ' ').toLowerCase();
+const STEPS = ['PLACED', 'ACCEPTED', 'PREPARING', 'OUT_FOR_DELIVERY', 'DELIVERED'];
 
 // Live status over server-sent events; each change is also posted into the chat
 export default function Orders({ version, onUpdate }) {
   const [orders, setOrders] = useState([]);
   const [error, setError] = useState('');
+  
 
   useEffect(() => {
     const stop = new AbortController();
@@ -20,6 +22,7 @@ export default function Orders({ version, onUpdate }) {
               if (before && before !== o.status) onUpdate(`${o.restaurantName}: order is now ${label(o.status)}.`);
               seen.set(o.orderId, o.status);
             }
+            setError('');
             setOrders(data.orders.slice(0, 3));
           });
         } catch {
@@ -46,11 +49,14 @@ export default function Orders({ version, onUpdate }) {
     <section className="card">
       <h2>Orders</h2>
       {orders.map((o) => (
-        <div key={o.orderId} className="line">
-          <span>{o.restaurantName}, ₹{o.total}<br /><small className="muted">{label(o.status)}</small></span>
-          {['PLACED', 'ACCEPTED'].includes(o.status) && (
-            <button className="quiet" onClick={() => cancel(o.orderId)}>Cancel</button>
-          )}
+        <div key={o.orderId} className="order">
+          <div className="line">
+            <span>{o.restaurantName}, ₹{o.total}<br /><small className="muted">{label(o.status)}</small></span>
+            {['PLACED', 'ACCEPTED'].includes(o.status) && (
+              <button className="quiet" onClick={() => cancel(o.orderId)}>Cancel</button>
+            )}
+          </div>
+          <div className="bar"><i style={{ width: `${(STEPS.indexOf(o.status) + 1) * 20}%` }} /></div>
         </div>
       ))}
       {error && <p role="alert">{error}</p>}

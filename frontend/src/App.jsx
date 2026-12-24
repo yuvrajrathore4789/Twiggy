@@ -11,6 +11,7 @@ export default function App() {
   const [page, setPage] = useState('chat');
   const [messages, setMessages] = useState([]);
   const [version, setVersion] = useState(0); // bump to reload cart and orders
+  const [view, setView] = useState('chat'); // phone and tablet tabs
 
   useEffect(() => {
     refresh().then(({ res, data }) => setUser(res.ok ? data.user : null)).catch(() => setUser(null));
@@ -19,12 +20,13 @@ export default function App() {
   const addUpdate = useCallback((text) => setMessages((all) => [...all, { from: 'genie', text }]), []);
 
   if (user === undefined) return <main className="narrow">Loading…</main>;
-  if (!user) return <main className="narrow"><AuthForm onLogin={setUser} /></main>;
+  //if (!user) return <main className="narrow"><AuthForm onLogin={setUser} /></main>;
+  if (!user) return <AuthForm onLogin={setUser} />;
 
   return (
     <>
       <header>
-        <strong>Twiggy Genie</strong>
+        <span className="brand">Twiggy Genie</span>
         <nav className="row">
           <button className="quiet" onClick={() => setPage(page === 'chat' ? 'profile' : 'chat')}>
             {page === 'chat' ? 'Profile' : 'Back to chat'}
@@ -36,12 +38,27 @@ export default function App() {
       </header>
       {page === 'profile' && <main><ProfileForm user={user} onSave={setUser} /></main>}
       {/* Chat stays mounted, so visiting the profile keeps the conversation */}
-      <main className="layout" hidden={page !== 'chat'}>
+      <main className="layout" data-view={view} hidden={page !== 'chat'}>
         <Chat messages={messages} setMessages={setMessages} onTurnEnd={() => setVersion((v) => v + 1)} />
         <aside>
-          <CartPanel version={`${version}-${page}`} />
+          <section className="card safety">
+            <h2>🛡️ Your food filters</h2>
+            <p className="muted">Checked on every dish.</p>
+            <div className="row">
+              {[user.diet, `₹${user.budget} budget`, ...user.allergens.map((a) => `no ${a.replace('_', ' ')}`)]
+                .map((t) => <span key={t} className="pill">{t}</span>)}
+            </div>
+          </section>
+          <CartPanel version={`${version}-${page}`} onOrdered={() => setVersion((v) => v + 1)} />
           <Orders version={version} onUpdate={addUpdate} />
         </aside>
+        <nav className="tabs">
+          {['chat', 'cart'].map((t) => (
+            <button key={t} className={view === t ? '' : 'quiet'} onClick={() => setView(t)}>
+              {t === 'chat' ? 'Chat' : 'Cart and orders'}
+            </button>
+          ))}
+        </nav>
       </main>
     </>
   );

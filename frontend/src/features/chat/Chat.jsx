@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { stream } from '../../api/client.js';
+import DishCards, { toGroups } from './DishCards.jsx';
 
 const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
 
@@ -31,6 +32,10 @@ export default function Chat({ messages, setMessages, onTurnEnd }) {
         } else if (event === 'tool_start') {
           patch((m) => ({ ...m, tools: [...m.tools, { name: data.name, args: data.args }] }));
         } else if (event === 'tool_end') {
+          if (data.data) {
+            const groups = toGroups(data.data);
+            if (groups.length) patch((m) => ({ ...m, groups }));
+          }
           patch((m) => {
             const i = m.tools.findIndex((t) => t.name === data.name && t.ok === undefined);
             return { ...m, tools: m.tools.map((t, j) => (j === i ? { ...t, ok: data.ok } : t)) };
@@ -61,27 +66,35 @@ export default function Chat({ messages, setMessages, onTurnEnd }) {
   return (
     <section className="chat">
       <div className="log" aria-live="polite">
+      <div className="turn"><span className="bot">🤖</span><div className="bubble">Hi, I’m Genie, your AI food assistant.</div></div>
         {!messages.length && (
-        <>
-          <p className="muted">Try “something spicy under ₹300, no peanuts”.</p>
-          <div className="row">
-          <button className="quiet" onClick={() => send('order my usual')}>My usual</button>
-          <button className="quiet" onClick={() => send('suggest something for now')}>Suggest something</button>
-        </div>
-        </>
+          <>
+            <div className="turn"><span className="bot">🤖</span><div className="bubble">Try one of these ideas, or type something else.</div></div>
+            <div className="ideas">
+              {['Show me spicy dishes under ₹300', 'Suggest something for now', 'Order my usual', 'Get me a light lunch'].map((s) => (
+                <button key={s} onClick={() => send(s)}>{s}</button>
+              ))}
+            </div>
+          </>
         )}
         {messages.map((m, i) => (
-          <div key={i} className={`bubble ${m.from}`}>
-            {m.tools?.map((t, j) => (
-              <details key={j} className="tool">
-                <summary>{t.ok === undefined ? '…' : t.ok ? '✓' : '✗'} {t.name}</summary>
-                <code>{JSON.stringify(t.args)}</code>
-              </details>
-            ))}
-            {m.text || (busy && i === messages.length - 1 ? 'Thinking…' : '')}
+          <div key={i} className={`turn ${m.from}`}>
+            {m.from === 'genie' && <span className="bot">🤖</span>}
+            <div className="stack">
+              <div className={`bubble ${m.from}`}>
+                {m.tools?.map((t, j) => (
+                  <div key={j} className="tool">{t.ok === undefined ? '…' : t.ok ? '✓' : '✗'} {t.name.replaceAll('_', ' ')}</div>
+                ))}
+                {m.text || (busy && i === messages.length - 1 ? 'Thinking…' : '')}
+              </div>
+              {m.groups && <DishCards groups={m.groups} onAdded={onTurnEnd} />}
+            </div>
           </div>
         ))}
         <div ref={end} />
+      </div>
+      <div className="row">
+         <button className="quiet" disabled={busy} onClick={() => send('preview my order')}>🧾 Checkout</button>
       </div>
       {asking && (
         <div className="row">

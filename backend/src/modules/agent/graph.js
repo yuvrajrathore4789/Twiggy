@@ -168,25 +168,42 @@ export function buildGraph({ model, tools, callTool, getCart, checkpointer, onMo
     return rounds >= 4 ? 'stuck' : 'agent';
   };
 
+    // "Checkout" needs no judgement: preview the saved cart, then wait for "yes"
+  const checkout = async ({ allergens, diet, budget }) => {
+    const preview = await callTool('preview_order', {
+      excludeAllergens: allergens,
+      ...(diet && { diet }),
+      ...(budget && { maxTotal: budget }),
+    });
+    if (preview.isError) return { messages: [new AIMessage(preview.content[0].text)] };
+    const data = preview.structuredContent;
+    return { pending: again ? data : null, ...(!again && { budget: null }), messages: [new AIMessage(text)] };
+  };
   const route = ({ messages, pending }) => {
     if (pending) return 'place';
+    const asksCheckout = /^\s*(checkout|(place|preview) (my|the) (order|cart)( that is in (my |the )?cart)?)\s*[.!]*\s*$/i;
+    if (asksCheckout.test(messages.at(-1).text)) return 'checkout';
     return /\b(my|the) usual\b/i.test(messages.at(-1).text) ? 'usual' : 'agent';
   };
 
-  return new StateGraph(State)
+    return new StateGraph(State)
     .addNode('intake', intake)
     .addNode('agent', agent)
     .addNode('tools', runTools)
     .addNode('confirm', confirm)
     .addNode('place', place)
     .addNode('usual', usual)
+    .addNode('stuck', stuck)
+    .addNode('checkout', checkout)
     .addEdge(START, 'intake')
-    .addConditionalEdges('intake', route, ['place', 'usual', 'agent'])
+    .addConditionalEdges('intake', route, ['place', 'usual', 'checkout', 'agent'])
     .addConditionalEdges('agent', (s) => (s.messages.at(-1).tool_calls?.length ? 'tools' : END), ['tools', END])
     .addConditionalEdges('tools', afterTools, ['confirm', 'agent', 'stuck'])
-    .addNode('stuck', stuck)     // next to the other addNode lines
-    .addEdge('stuck', END)       // next to the other addEdge lines
+    .addEdge('confirm', END)
+    .addEdge('place', END)
     .addEdge('usual', END)
+    .addEdge('stuck', END)
+    .addEdge('checkout', END)
     .compile({ checkpointer });
 }
 

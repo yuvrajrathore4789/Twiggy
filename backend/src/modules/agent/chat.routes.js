@@ -101,7 +101,9 @@ chatRoutes.post('/', limit, async (req, res) => {
             stats.outputTokens += m.usage_metadata?.output_tokens ?? 0;
             for (const c of m.tool_calls ?? []) send('tool_start', { name: c.name, args: c.args });
           } else if (node === 'tools') {
-            send('tool_end', { name: m.name, ok: m.status !== 'error' });
+            const ok = m.status !== 'error';
+            const hasDishes = ['search_restaurants', 'get_suggestions'].includes(m.name);
+            send('tool_end', { name: m.name, ok, ...(ok && hasDishes && { data: JSON.parse(m.content) }) });
           } else send('reply', { text: m.text });
         }
       }
