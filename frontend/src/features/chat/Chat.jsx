@@ -4,11 +4,21 @@ import DishCards, { toGroups } from './DishCards.jsx';
 
 const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
 
-export default function Chat({ messages, setMessages, onTurnEnd }) {
+const hour = new Date().getHours();
+const GREETING = hour < 11 ? 'Good morning' : hour < 16 ? 'Good afternoon' : 'Good evening';
+const CARDS = [
+  ['🌶️', 'Spicy', 'Show me spicy dishes under ₹300'],
+  ['⏰', 'Right now', 'Suggest something for now'],
+  ['🔁', 'My usual', 'Order my usual'],
+  ['🍛', 'Biryani', 'Show me biryani'],
+  ['🥗', 'Light meal', 'Get me a light lunch'],
+  ['🍰', 'Dessert', 'Show me something sweet'],
+];
+
+export default function Chat({ threadId, messages, setMessages, onTurnEnd }) {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [voice, setVoice] = useState(false);
-  const [threadId] = useState(() => crypto.randomUUID());
   const end = useRef(null);
 
   useEffect(() => {
@@ -30,15 +40,13 @@ export default function Chat({ messages, setMessages, onTurnEnd }) {
           reply += data.text;
           patch((m) => ({ ...m, text: reply }));
         } else if (event === 'tool_start') {
-          patch((m) => ({ ...m, tools: [...m.tools, { name: data.name, args: data.args }] }));
+          patch((m) => ({ ...m, tools: [...m.tools, { name: data.name }] }));
         } else if (event === 'tool_end') {
-          if (data.data) {
-            const groups = toGroups(data.data);
-            if (groups.length) patch((m) => ({ ...m, groups }));
-          }
+          const groups = data.data ? toGroups(data.data) : [];
           patch((m) => {
             const i = m.tools.findIndex((t) => t.name === data.name && t.ok === undefined);
-            return { ...m, tools: m.tools.map((t, j) => (j === i ? { ...t, ok: data.ok } : t)) };
+            const tools = m.tools.map((t, j) => (j === i ? { ...t, ok: data.ok } : t));
+            return { ...m, tools, ...(groups.length && { groups }) };
           });
         } else if (event === 'error') {
           patch((m) => ({ ...m, text: data.error }));
@@ -66,13 +74,22 @@ export default function Chat({ messages, setMessages, onTurnEnd }) {
   return (
     <section className="chat">
       <div className="log" aria-live="polite">
-      <div className="turn"><span className="bot">🤖</span><div className="bubble">Hi, I’m Genie, your AI food assistant.</div></div>
         {!messages.length && (
           <>
-            <div className="turn"><span className="bot">🤖</span><div className="bubble">Try one of these ideas, or type something else.</div></div>
-            <div className="ideas">
-              {['Show me spicy dishes under ₹300', 'Suggest something for now', 'Order my usual', 'Get me a light lunch'].map((s) => (
-                <button key={s} onClick={() => send(s)}>{s}</button>
+            <div className="banner">
+              <div>
+                <h2>{GREETING}!</h2>
+                <p>I’m Genie, your AI food assistant. Tell me what you feel like eating.</p>
+              </div>
+              <span aria-hidden="true">🍜</span>
+            </div>
+            <div className="cats">
+              {CARDS.map(([icon, title, ask]) => (
+                <button key={title} onClick={() => send(ask)}>
+                  <b aria-hidden="true">{icon}</b>
+                  <strong>{title}</strong>
+                  <small>{ask}</small>
+                </button>
               ))}
             </div>
           </>
@@ -92,9 +109,6 @@ export default function Chat({ messages, setMessages, onTurnEnd }) {
           </div>
         ))}
         <div ref={end} />
-      </div>
-      <div className="row">
-         <button className="quiet" disabled={busy} onClick={() => send('preview my order')}>🧾 Checkout</button>
       </div>
       {asking && (
         <div className="row">
