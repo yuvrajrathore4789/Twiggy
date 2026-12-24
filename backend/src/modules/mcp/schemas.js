@@ -27,6 +27,7 @@ export const suggestOutput = z.object({
 });
 
 export const searchOutput = z.object({
+  note: z.string().optional(),
   restaurants: z.array(restaurant.extend({ dishes: z.array(dish) })),
 });
 
