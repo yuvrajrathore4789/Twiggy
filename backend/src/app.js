@@ -12,6 +12,7 @@ import { loadUser } from './middleware/user.js';
 import { mcpRoute } from './modules/mcp/server.js';
 import { errorHandler } from './middleware/error.js';
 import { chatRoutes } from './modules/agent/chat.routes.js';
+import { groupRoutes } from './modules/group/group.routes.js';
 
 export const app = express();
 app.set('trust proxy', 1); // the host runs behind a proxy; needed for correct rate limiting
@@ -26,6 +27,7 @@ app.use('/api/restaurants', catalogRoutes);
 app.use('/api/cart', cartRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api/chat', chatRoutes);
+app.use('/api/group', groupRoutes);
 app.all('/mcp', requireMcpAuth, loadUser, mcpRoute);
 
 // In production, serve the built React app from the same origin

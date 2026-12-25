@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { stream } from '../../api/client.js';
 import DishCards, { toGroups } from './DishCards.jsx';
+import { speak } from './speak.js';
 
 const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
 
@@ -52,7 +53,7 @@ export default function Chat({ threadId, messages, setMessages, onTurnEnd }) {
           patch((m) => ({ ...m, text: data.error }));
         }
       });
-      if (voice && reply) speechSynthesis.speak(new SpeechSynthesisUtterance(reply));
+      if (voice && reply) speak(reply);
     } catch (err) {
       patch((m) => ({ ...m, text: err.message }));
     } finally {
