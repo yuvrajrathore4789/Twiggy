@@ -174,3 +174,70 @@ label.choice, fieldset label.check { padding: .5rem .9rem; border: 1px solid var
 .au-demo > :nth-child(6) { animation-delay: 1.2s; }
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
 @media (prefers-reduced-motion: reduce) { .au-demo > * { animation: none; } }
+/* Login: fit one screen, with both columns the same height */
+.au { padding-bottom: 1rem; }
+.au-top { max-width: 72rem; padding: .7rem 0; }
+.au-body { max-width: 72rem; gap: 3rem; min-height: calc(100dvh - 6rem); align-content: center; align-items: stretch; }
+.au-body > section { display: flex; flex-direction: column; }
+.au h1 { font-size: clamp(2rem, 3.2vw, 2.8rem); }
+.au-body > section > p { margin: .6rem 0 0; }
+.au-points { margin-top: .7rem; gap: .4rem; }
+.au-points li { padding: .2rem .65rem; font-size: .78rem; }
+.au-demo { max-width: none; margin-top: .8rem; padding: .8rem; gap: .4rem; font-size: .88rem; }
+.au-demo p { padding: .4rem .75rem; }
+.au-head { padding-bottom: .5rem; }
+.au-head .bot { width: 1.8rem; height: 1.8rem; }
+.au-dish { padding: .4rem .6rem; }
+.au-dish > span { width: 2.4rem; height: 2.4rem; font-size: 1.3rem; }
+.au-card { display: flex; flex-direction: column; justify-content: center; max-width: none; justify-self: stretch; padding: 2.5rem; gap: 1.1rem; }
+.au-card h2 { font-size: 1.6rem; }
+.au-body.signup { grid-template-columns: minmax(0, 32rem); align-items: center; }
+.au-demo > * { animation-duration: .3s; }
+.au-demo > :nth-child(3) { animation-delay: .15s; }
+.au-demo > :nth-child(4) { animation-delay: .3s; }
+.au-demo > :nth-child(5) { animation-delay: .45s; }
+.au-demo > :nth-child(6) { animation-delay: .6s; }
+
+/* Short laptop screens */
+@media (min-width: 861px) and (max-height: 700px) {
+  .au-points { display: none; }
+  .au h1 { font-size: 2rem; }
+  .au h1 br { display: none; }
+}
+@media (max-width: 860px) {
+  .au-body { align-content: start; min-height: 0; }
+  .au-card { justify-self: center; max-width: 28rem; padding: 1.5rem; }
+}
+.safety .line { margin: 0 0 .6rem; }
+.checkout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
+.checkout > div { display: grid; gap: 1rem; }
+.option { flex-direction: row; align-items: center; gap: .6rem; margin: .6rem 0; padding: .8rem; border: 1px solid var(--line); border-radius: 12px; }
+.option input { width: auto; accent-color: var(--accent); }
+.checkout form.row { flex-direction: row; flex-wrap: nowrap; }
+.bill { margin-top: 1rem; border-top: 1px dashed var(--line); }
+@media (max-width: 860px) { .checkout { grid-template-columns: minmax(0, 1fr); } }
+
+.pay { margin-top: .6rem; border: 1px solid var(--line); border-radius: 14px; }
+.pay.on { border-color: var(--accent); background: var(--tint); }
+.pay label { flex-direction: row; align-items: center; gap: .8rem; padding: .8rem; cursor: pointer; }
+.pay input { width: auto; accent-color: var(--accent); }
+.pay-icon { font-size: 1.5rem; }
+.pay label span:last-child { display: grid; }
+.pay small { color: var(--soft); font-weight: 500; }
+.pay .row { padding: 0 .8rem .8rem; }
+.addr { margin: .6rem 0; padding: .8rem; border: 1px solid var(--line); border-radius: 14px; }
+.addr.on { border-color: var(--accent); background: var(--tint); }
+.addr label { flex-direction: row; gap: .7rem; cursor: pointer; }
+.addr input { width: auto; accent-color: var(--accent); }
+.addr label span { display: grid; }
+.addr small { color: var(--soft); font-weight: 500; }
+.addr .row { justify-content: flex-end; }
+.addr .row button { padding: .2rem .5rem; }
+.addr-form { margin-top: .8rem; }
+.col { display: grid; gap: 1rem; align-content: start; min-width: 0; }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem; }
+.stats .card { display: grid; }
+.stats b { font-size: 1.25rem; }
+.connect { display: grid; gap: 1rem; max-width: 46rem; margin: 0 auto; }
+.connect pre { overflow-x: auto; padding: 1rem; font-size: .8rem; background: var(--raised); border-radius: 12px; }
+@media (max-width: 860px) { header { overflow-x: auto; gap: .5rem; } header button { white-space: nowrap; padding: .4rem .6rem; } }

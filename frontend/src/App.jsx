@@ -4,6 +4,8 @@ import AuthForm from './features/auth/AuthForm.jsx';
 import Home from './features/chat/Home.jsx';
 import ProfileForm from './features/profile/ProfileForm.jsx';
 import ThemeToggle from './components/ThemeToggle.jsx';
+import Checkout from './features/cart/Checkout.jsx';
+import ConnectPage from './features/connect/ConnectPage.jsx';
 
 export default function App() {
   const [user, setUser] = useState(undefined); // undefined = still checking
@@ -22,6 +24,8 @@ export default function App() {
         <span className="brand">Twiggy Genie</span>
         <nav className="row">
           <ThemeToggle />
+          <button className="quiet" onClick={() => setPage('connect')}>🔌 Connect Claude</button>
+
           <button className="quiet" onClick={() => setPage(page === 'chat' ? 'profile' : 'chat')}>
             {page === 'chat' ? 'Profile' : 'Back to chat'}
           </button>
@@ -30,8 +34,12 @@ export default function App() {
           </button>
         </nav>
       </header>
-      {page === 'profile' && <main><ProfileForm user={user} onSave={setUser} /></main>}
-      <Home key={user.id} user={user} page={page} />
+      {page === 'profile' && (
+  <main><ProfileForm user={user} onSave={setUser} onReorder={() => setPage('checkout')} /></main>
+)}
+{page === 'connect' && <main><ConnectPage /></main>}
+      {page === 'checkout' && <Checkout user={user} onSave={setUser} onDone={() => setPage('chat')} />}
+<Home key={user.id} user={user} page={page} onSave={setUser} onCheckout={() => setPage('checkout')} />
     </>
   );
 }

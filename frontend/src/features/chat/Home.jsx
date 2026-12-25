@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Chat from './Chat.jsx';
-import CartPanel from '../cart/CartPanel.jsx';
+import MiniCart from '../cart/MiniCart.jsx';
+import FiltersCard from '../profile/FiltersCard.jsx';
 import Orders from '../orders/Orders.jsx';
 
 const load = (key) => {
@@ -17,7 +18,7 @@ const load = (key) => {
 };
 
 // Mounted once per user (key={user.id}), so one account never sees another's chat
-export default function Home({ user, page }) {
+export default function Home({ user, page, onSave, onCheckout }) {
   const key = `chat:${user.id}`;
   const [chat, setChat] = useState(() => load(key));
   const [version, setVersion] = useState(0);
@@ -37,8 +38,6 @@ export default function Home({ user, page }) {
   );
   const addUpdate = useCallback((text) => setMessages((all) => [...all, { from: 'genie', text }]), [setMessages]);
   const reload = () => setVersion((v) => v + 1);
-  const filters = [user.diet, `₹${user.budget} budget`, ...user.allergens.map((a) => `no ${a.replace('_', ' ')}`)];
-
   return (
     <main className="layout" data-view={view} hidden={page !== 'chat'}>
       <Chat key={chat.threadId} threadId={chat.threadId} messages={chat.messages} setMessages={setMessages} onTurnEnd={reload} />
@@ -46,11 +45,8 @@ export default function Home({ user, page }) {
         <button className="quiet wide" onClick={() => setChat({ threadId: crypto.randomUUID(), messages: [] })}>
           ＋ New chat
         </button>
-        <section className="card safety">
-          <h2>🛡️ Your food filters</h2>
-          <div className="row">{filters.map((f) => <span key={f} className="pill">{f}</span>)}</div>
-        </section>
-        <CartPanel version={`${version}-${page}`} onOrdered={reload} />
+        <FiltersCard user={user} onSave={onSave} />
+        <MiniCart version={`${version}-${page}-${user.diet}-${user.allergens}`} onOpen={onCheckout} />
         <Orders version={version} onUpdate={addUpdate} />
       </aside>
       <nav className="tabs">
