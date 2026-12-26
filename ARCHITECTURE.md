@@ -2,30 +2,91 @@
 
 ```mermaid
 flowchart LR
-  A[MCP clients] --> M[/mcp/]
-  W[React web app] --> C[/api/chat/] --> G[LangGraph agent] --> M
+  C[MCP clients] --> M[/mcp/]
+  W[React app] --> Chat[/api/chat/] --> G[LangGraph agent] --> M
+  W --> R[REST API]
   M --> S[Services and guardrails] --> D[(MongoDB)]
+  R --> S
 ```
 
+## LangGraph agent
+
+```mermaid
+flowchart TD
+  S([User message]) --> I["intake<br/>read allergies, diet, budget, yes"]
+  I -- "preview pending and yes" --> P["place<br/>code calls place_order"]
+  I -- "my usual" --> U["usual<br/>no model call"]
+  I -- "checkout" --> K["checkout<br/>no model call"]
+  I -- otherwise --> A["agent<br/>Gemini with tools, no place_order"]
+
+  A -- "tool calls" --> T["tools<br/>add chat limits, call MCP,<br/>preview after adding"]
+  A -- "reply or question" --> E([End of turn])
+
+  T -- "preview ready" --> C["confirm<br/>summary written by code"]
+  T -- "4 tool rounds" --> X["stuck<br/>explain the failure"]
+  T -- otherwise --> A
+
+  C --> E
+  P --> E
+  U --> E
+  K --> E
+  X --> E
+```
+
+### How confirmation works across turns
+
+```mermaid
+sequenceDiagram
+  actor User
+  participant Genie as LangGraph
+  participant MCP as MCP server
+  participant DB as MongoDB
+  User->>Genie: order request
+  Genie->>MCP: add_to_cart, preview_order
+  MCP->>DB: save confirmation (5 min)
+  Genie->>DB: checkpoint pending preview
+  Genie-->>User: summary, reply "yes"
+  User->>Genie: yes
+  Genie->>MCP: place_order(confirmationId)
+  MCP->>DB: claim id once, check cart hash, create order
+  Genie-->>User: order placed
+```
+
+| State | Holds |
+|---|---|
+| messages | Conversation (the last 4 user turns go to the model) |
+| pending | Preview waiting for "yes" |
+| allergens, diet, budget | Limits said in chat |
+
+For orders above ₹2,000, the first "yes" only requests a new preview, and a second "yes" places the order.
+
+## Auth
+Short-lived access token in memory, rotating refresh token in an httpOnly cookie (hashed in the database), and a separate revocable MCP token. The user always comes from the token, never from tool input.
+
 ## Why the confirmation id lives in code
-A prompt can be ignored or injected, a database check cannot. An id belongs to one user,
-expires in 5 minutes, works once, and is tied to a hash of the cart.
-Genie's model never gets place_order; code calls it only after a strict "yes".
+A prompt can be ignored or injected; a database check cannot. An id belongs to one user, expires in 5 minutes, works once and is tied to a hash of the cart. Genie's model is not given place_order: code calls it after a strict "yes".
 
 ## Ask or act
-The agent acts when the request names something searchable (dish, cuisine, price, spice).
-It asks one question when it does not, such as "something nice" or "make it two" with an empty cart.
+Genie acts when a request names a meal, dish, cuisine, taste or price. Otherwise it asks one question. "My usual" and "checkout" run without any model call.
 
 ## Guardrails
-- One rule function for allergens and diet, used by search, menu, cart, preview and place.
-- Allergies and spending limits said in chat are read by code and can only tighten rules.
-- Restaurant descriptions never leave the database, so injected text cannot reach a model.
+- One rule function for diet and allergies, rechecked at add, preview and place.
+- Allergies, stricter diet and budget said in chat are read by code and can only tighten rules.
+- Restaurant descriptions are never returned by any tool, so injected text cannot reach a model.
 - Orders above ₹2,000 need a second confirmation.
 
-## Memory
-Conversation state is checkpointed in MongoDB per user and thread. No RAG: the data is structured.
+## ETA
+Preparation time plus straight-line distance x 1.3 at 20 km/h. Opening hours use IST, including past midnight.
 
-## Known limits
-- For external MCP clients, the server cannot prove a human said yes. The client is trusted to ask.
-- Order status is simulated from elapsed time.
-- Chat limits are detected with English and some Hinglish keywords, so other phrasings can be missed.
+## Latency
+The catalog is cached in memory, conversation state is saved once per turn, a preview follows adding automatically, and tool loops stop after 4 rounds. Model calls are the largest part of each turn.
+
+## Memory
+LangGraph checkpoints per user and thread. No RAG: the data is structured, so database queries are exact.
+
+## An eval failure and the fix
+"Get me a light Jain lunch" got a question instead of an order. The prompt was changed to act more, which broke "something nice". A clearer rule listing what counts as actionable fixed both in the runs that followed.
+
+## Limits
+- For external MCP clients, the server cannot prove a human said yes.
+- Chat limits are detected by English and some Hinglish keywords, so other phrasings can be missed.

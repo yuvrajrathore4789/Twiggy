@@ -46,6 +46,7 @@ export const previewOutput = z.object({
   restaurant: cartPlace, items: z.array(line), total: z.number(), etaMin: z.number(),
   address: z.string().optional(), needsHighValueConfirmation: z.boolean().optional(),
   confirmationId: z.string().optional(), expiresAt: z.string().optional(),
+  warnings: z.array(z.string()).optional(),
 });
 
 export const orderOutput = z.object({

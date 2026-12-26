@@ -35,7 +35,8 @@ export async function previewOrder(user, { confirmHighValue = false, maxTotal } 
   if (maxTotal && total > maxTotal) {
     throw new HttpError(422, `Total ₹${total} is above your limit of ₹${maxTotal}`);
   }
-  const preview = { restaurant, items, total, etaMin, address: user.address };
+  const warnings = total > user.budget ? [`Above your usual budget of ₹${user.budget}`] : [];
+  const preview = { restaurant, items, total, etaMin, address: user.address, warnings };
   if (total > HIGH_VALUE && !confirmHighValue) {
     return { ...preview, needsHighValueConfirmation: true };
   }
