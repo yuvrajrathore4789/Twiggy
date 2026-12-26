@@ -2,7 +2,13 @@
 
 Order food from an AI assistant over MCP, or from Twiggy's own chat.
 
-**Live:** https://twiggy-rh8b.onrender.com | **MCP endpoint:** https://twiggy-rh8b.onrender.com/mcp
+**Live:** https://twiggy-rh8b.onrender.com
+**MCP endpoint:** https://twiggy-rh8b.onrender.com/mcp
+
+Tested on the live server with <Claude web / MCP Inspector>.
+
+## Get a test token
+curl -X POST https://twiggy-rh8b.onrender.com/api/eval/token -H "Content-Type: application/json" -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
 
 Stack: Express, MongoDB Atlas, React (Vite), MCP (Streamable HTTP), LangGraph, Gemini.
 
