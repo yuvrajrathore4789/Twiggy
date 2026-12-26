@@ -38,6 +38,8 @@ test('reads allergies, budget and yes from plain words', () => {
   assert.equal(spokenBudget('arrives within 30 minutes'), null);
   assert.equal(isYes('yes, place it'), true);
   assert.equal(isYes('yes but make it two'), false);
+  assert.equal(isYes('place order'), true);
+  assert.equal(isYes('ok'), false);
 });
 
 test('places only after yes, and chat limits are enforced by code', async () => {

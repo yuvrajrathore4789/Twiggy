@@ -30,5 +30,5 @@ export function spokenBudget(text) {
 }
 
 // Deliberately strict: anything unclear is not a yes
-const YES = /^\s*(yes|y|yeah|yep|confirm|haan)([ ,]+(please|place( it| the order)?|order it))?\s*[.!]*\s*$|^\s*place (it|the order)\s*[.!]*\s*$/i;
+const YES = /^\s*(?:(?:yes|y|yeah|yep|haan|ok|okay)[ ,]+)?(?:(?:place|confirm)(?: (?:it|my order|the order|order))?|order it|yes|y|yeah|yep|haan|confirm)(?:[ ,]+please)?\s*[.!]*\s*$/i;
 export const isYes = (text) => YES.test(text);

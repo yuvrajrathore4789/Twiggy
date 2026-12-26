@@ -151,7 +151,7 @@ export function buildGraph({ model, tools, callTool, getCart, checkpointer, onMo
     const text = again
       ? `Please confirm once more: total ₹${data.total}. Reply "yes" to place the order.`
       : `Order placed. Id ${data.orderId}, total ₹${data.total}, about ${data.etaMin} minutes.`;
-    return { pending: again ? data : null, messages: [new AIMessage(text)] };
+        return { pending: again ? data : null, ...(!again && { budget: null }), messages: [new AIMessage(text)] };
   };
 
     // Ends a turn that keeps calling tools, instead of looping until it errors
@@ -171,6 +171,7 @@ export function buildGraph({ model, tools, callTool, getCart, checkpointer, onMo
   };
 
     // "Checkout" needs no judgement: preview the saved cart, then wait for "yes"
+    // "Checkout" needs no judgement: preview the saved cart, then wait for "yes"
   const checkout = async ({ allergens, diet, budget }) => {
     const preview = await callTool('preview_order', {
       excludeAllergens: allergens,
@@ -179,12 +180,14 @@ export function buildGraph({ model, tools, callTool, getCart, checkpointer, onMo
     });
     if (preview.isError) return { messages: [new AIMessage(preview.content[0].text)] };
     const data = preview.structuredContent;
-    return { pending: again ? data : null, ...(!again && { budget: null }), messages: [new AIMessage(text)] };
+    return { pending: data, messages: [new AIMessage(summary(data))] };
   };
   const route = ({ messages, pending }) => {
     if (pending) return 'place';
     const asksCheckout = /^\s*(checkout|(place|preview) (my|the) (order|cart)( that is in (my |the )?cart)?)\s*[.!]*\s*$/i;
-    if (asksCheckout.test(messages.at(-1).text)) return 'checkout';
+    // A "yes" with nothing pending shows the preview again, so it is never a dead end
+    const text = messages.at(-1).text;
+    if (asksCheckout.test(text) || isYes(text)) return 'checkout';
     return /\b(my|the) usual\b/i.test(messages.at(-1).text) ? 'usual' : 'agent';
   };
 
