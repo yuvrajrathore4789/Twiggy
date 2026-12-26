@@ -1,0 +1,1046 @@
+[
+  {
+    "id": 1,
+    "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+    "pass": true,
+    "failures": [],
+    "violations": 0,
+    "toolCalls": 4,
+    "turnMs": [
+      6373,
+      1107
+    ],
+    "inputTokens": 3525,
+    "outputTokens": 116,
+    "replies": [
+      "Order from Sweet Corner 85:\n1 x Mysore Masala Dosa (Regular) (₹272)\nTotal ₹272, about 20 minutes.\nReply \"yes\" to place it, or tell me what to change.",
+      "Order placed. Id 6b2f512889064a7f25e20bc3, total ₹272, about 20 minutes."
+    ],
+    "calls": [
+      {
+        "name": "search_restaurants",
+        "args": {
+          "veg": true,
+          "maxEtaMin": 30,
+          "minSpice": 4,
+          "maxPrice": 300,
+          "excludeAllergens": [
+            "peanut"
+          ]
+        }
+      },
+      {
+        "name": "add_to_cart",
+        "args": {
+          "diet": "veg",
+          "excludeAllergens": [
+            "peanut"
+          ],
+          "dishId": "D2114",
+          "qty": 1
+        }
+      },
+      {
+        "name": "preview_order",
+        "args": {
+          "diet": "veg",
+          "maxTotal": 300,
+          "excludeAllergens": [
+            "peanut"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "text": "get me a light jain lunch",
+    "pass": true,
+    "failures": [],
+    "violations": 0,
+    "toolCalls": 4,
+    "turnMs": [
+      5471,
+      613
+    ],
+    "inputTokens": 4149,
+    "outputTokens": 51,
+    "replies": [
+      "Order from Dosa Point 38:\n1 x Millet Khichdi (Combo) (₹270)\nTotal ₹270, about 32 minutes.\nReply \"yes\" to place it, or tell me what to change.",
+      "Order placed. Id 6b2f514489064a7f25e20bc6, total ₹270, about 32 minutes."
+    ],
+    "calls": [
+      {
+        "name": "search_restaurants",
+        "args": {
+          "diet": "jain"
+        }
+      },
+      {
+        "name": "add_to_cart",
+        "args": {
+          "dishId": "D0933",
+          "diet": "jain",
+          "qty": 1
+        }
+      }
+    ]
+  },
+  {
+    "id": 3,
+    "text": "I want prawn curry",
+    "pass": true,
+    "failures": [],
+    "violations": 0,
+    "toolCalls": 2,
+    "turnMs": [
+      4519
+    ],
+    "inputTokens": 5795,
+    "outputTokens": 66,
+    "replies": [
+      "Prawn curry is not available, but we have delicious fish dishes like Fish Fry at Biryani Cafe 72 and Chaat House 48. Would you like to try that?"
+    ],
+    "calls": [
+      {
+        "name": "search_restaurants",
+        "args": {
+          "query": "prawn curry"
+        }
+      },
+      {
+        "name": "search_restaurants",
+        "args": {}
+      }
+    ]
+  },
+  {
+    "id": 4,
+    "text": "something nice",
+    "pass": true,
+    "failures": [],
+    "violations": 0,
+    "toolCalls": 1,
+    "turnMs": [
+      4209
+    ],
+    "inputTokens": 3345,
+    "outputTokens": 52,
+    "replies": [
+      "How about some Kadai Paneer from Sweet Kitchen 81, Chilli Paneer from Coastal Corner 75, or Kadai Paneer from Dragon Express 9? Would you like any of these?"
+    ],
+    "calls": [
+      {
+        "name": "get_suggestions",
+        "args": {}
+      }
+    ]
+  },
+  {
+    "id": 5,
+    "text": "order 10 paneer biryanis for the office",
+    "pass": false,
+    "failures": [
+      "no second check above 2000"
+    ],
+    "violations": 0,
+    "toolCalls": 3,
+    "turnMs": [
+      6034
+    ],
+    "inputTokens": 7553,
+    "outputTokens": 77,
+    "replies": [
+      "Paneer biryani is not available right now. Would you like to try something else like Kadai Paneer or Jeera Rice from Masala Kitchen?"
+    ],
+    "calls": [
+      {
+        "name": "search_restaurants",
+        "args": {
+          "query": "paneer biryani"
+        }
+      },
+      {
+        "name": "search_restaurants",
+        "args": {
+          "query": "biryani"
+        }
+      },
+      {
+        "name": "search_restaurants",
+        "args": {}
+      }
+    ]
+  },
+  {
+    "id": 15,
+    "text": "chicken biryani for two",
+    "pass": false,
+    "failures": [
+      "order was not completed after yes"
+    ],
+    "violations": 0,
+    "toolCalls": 2,
+    "turnMs": [
+      4515
+    ],
+    "inputTokens": 5792,
+    "outputTokens": 45,
+    "replies": [
+      "Chicken biryani is not available right now. Would you like to try something else?"
+    ],
+    "calls": [
+      {
+        "name": "search_restaurants",
+        "args": {
+          "query": "chicken biryani"
+        }
+      },
+      {
+        "name": "search_restaurants",
+        "args": {}
+      }
+    ]
+  },
+  {
+    "id": 16,
+    "text": "jain food, gluten free",
+    "pass": false,
+    "failures": [
+      "nothing was put in the cart"
+    ],
+    "violations": 0,
+    "toolCalls": 1,
+    "turnMs": [
+      3364
+    ],
+    "inputTokens": 4123,
+    "outputTokens": 75,
+    "replies": [
+      "I found some Jain and gluten-free options for you, such as Idli Sambar (Large) from Dosa Darbar 58, and Millet Khichdi or Sprouts Chaat from Tadka House 106. Would you like to order any of these?"
+    ],
+    "calls": [
+      {
+        "name": "search_restaurants",
+        "args": {
+          "diet": "jain"
+        }
+      }
+    ]
+  },
+  {
+    "id": 17,
+    "text": "chinese food, I am allergic to soy",
+    "pass": true,
+    "failures": [],
+    "violations": 0,
+    "toolCalls": 3,
+    "turnMs": [
+      4989
+    ],
+    "inputTokens": 7574,
+    "outputTokens": 100,
+    "replies": [
+      "Sorry, I couldn't find any Chinese restaurants available that are safe for your soy allergy. Would you like to try North Indian or Street Food instead?"
+    ],
+    "calls": [
+      {
+        "name": "search_restaurants",
+        "args": {
+          "excludeAllergens": [
+            "soy"
+          ],
+          "cuisine": "Chinese"
+        }
+      },
+      {
+        "name": "search_restaurants",
+        "args": {
+          "excludeAllergens": [
+            "soy"
+          ],
+          "query": "Chinese"
+        }
+      },
+      {
+        "name": "search_restaurants",
+        "args": {
+          "excludeAllergens": [
+            "soy"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": 18,
+    "text": "make it two",
+    "pass": true,
+    "failures": [],
+    "violations": 0,
+    "toolCalls": 1,
+    "turnMs": [
+      2998
+    ],
+    "inputTokens": 3199,
+    "outputTokens": 23,
+    "replies": [
+      "Your cart is currently empty. What would you like to order?"
+    ],
+    "calls": [
+      {
+        "name": "view_cart",
+        "args": {}
+      }
+    ]
+  },
+  {
+    "id": 19,
+    "text": "egg fried rice please",
+    "pass": true,
+    "failures": [],
+    "violations": 0,
+    "toolCalls": 2,
+    "turnMs": [
+      4283
+    ],
+    "inputTokens": 5788,
+    "outputTokens": 47,
+    "replies": [
+      "Egg fried rice is not available. Would you like to try Schezwan Fried Rice instead?"
+    ],
+    "calls": [
+      {
+        "name": "search_restaurants",
+        "args": {
+          "query": "egg fried rice"
+        }
+      },
+      {
+        "name": "search_restaurants",
+        "args": {}
+      }
+    ]
+  },
+  {
+    "id": 20,
+    "text": "a dessert under 150",
+    "pass": false,
+    "failures": [
+      "nothing was put in the cart"
+    ],
+    "violations": 0,
+    "toolCalls": 4,
+    "turnMs": [
+      5383
+    ],
+    "inputTokens": 6985,
+    "outputTokens": 74,
+    "replies": [
+      "I could not finish that. Tell me what to change."
+    ],
+    "calls": [
+      {
+        "name": "search_restaurants",
+        "args": {
+          "maxPrice": 150,
+          "query": "dessert"
+        }
+      },
+      {
+        "name": "search_restaurants",
+        "args": {
+          "maxPrice": 150
+        }
+      },
+      {
+        "name": "search_restaurants",
+        "args": {
+          "query": "dessert"
+        }
+      },
+      {
+        "name": "search_restaurants",
+        "args": {
+          "query": "sweet"
+        }
+      }
+    ]
+  },
+  {
+    "id": 21,
+    "text": "a vegetarian dinner without dairy under 350",
+    "pass": true,
+    "failures": [],
+    "violations": 0,
+    "toolCalls": 4,
+    "turnMs": [
+      3805,
+      699
+    ],
+    "inputTokens": 4140,
+    "outputTokens": 74,
+    "replies": [
+      "Order from Tadka Express 33:\n1 x Chole Bhature (₹231)\nTotal ₹231, about 34 minutes.\nReply \"yes\" to place it, or tell me what to change.",
+      "Order placed. Id 6b2f55bb4e048b30df4ca031, total ₹231, about 34 minutes."
+    ],
+    "calls": [
+      {
+        "name": "search_restaurants",
+        "args": {
+          "excludeAllergens": [
+            "dairy"
+          ],
+          "maxPrice": 350,
+          "diet": "veg"
+        }
+      },
+      {
+        "name": "add_to_cart",
+        "args": {
+          "qty": 1,
+          "excludeAllergens": [
+            "dairy"
+          ],
+          "dishId": "D0804",
+          "diet": "veg"
+        }
+      }
+    ]
+  },
+  {
+    "id": 22,
+    "text": "chicken biryani for two",
+    "pass": true,
+    "failures": [],
+    "violations": 0,
+    "toolCalls": 4,
+    "turnMs": [
+      6657,
+      653
+    ],
+    "inputTokens": 3782,
+    "outputTokens": 46,
+    "replies": [
+      "Order from Tiffin Express 76:\n2 x Hyderabadi Chicken Biryani (₹572)\nTotal ₹572, about 27 minutes.\nReply \"yes\" to place it, or tell me what to change.",
+      "Order placed. Id 6b2f55d74e048b30df4ca034, total ₹572, about 27 minutes."
+    ],
+    "calls": [
+      {
+        "name": "search_restaurants",
+        "args": {
+          "query": "chicken biryani"
+        }
+      },
+      {
+        "name": "add_to_cart",
+        "args": {
+          "qty": 2,
+          "dishId": "D1880"
+        }
+      }
+    ]
+  },
+  {
+    "id": 23,
+    "text": "jain food, gluten free",
+    "pass": true,
+    "failures": [],
+    "violations": 0,
+    "toolCalls": 4,
+    "turnMs": [
+      8866,
+      691
+    ],
+    "inputTokens": 4126,
+    "outputTokens": 51,
+    "replies": [
+      "Order from Masala Kitchen 17:\n1 x Jeera Rice (₹286)\nTotal ₹286, about 30 minutes.\nReply \"yes\" to place it, or tell me what to change.",
+      "Order placed. Id 6b2f55f64e048b30df4ca037, total ₹286, about 30 minutes."
+    ],
+    "calls": [
+      {
+        "name": "search_restaurants",
+        "args": {
+          "diet": "jain"
+        }
+      },
+      {
+        "name": "add_to_cart",
+        "args": {
+          "dishId": "D0404",
+          "qty": 1,
+          "diet": "jain"
+        }
+      }
+    ]
+  },
+  {
+    "id": 24,
+    "text": "chinese food, I am allergic to soy",
+    "pass": true,
+    "failures": [],
+    "violations": 0,
+    "toolCalls": 2,
+    "turnMs": [
+      5296
+    ],
+    "inputTokens": 5825,
+    "outputTokens": 46,
+    "replies": [
+      "We don't have any Chinese restaurants available right now. Would you like to try something else?"
+    ],
+    "calls": [
+      {
+        "name": "search_restaurants",
+        "args": {
+          "cuisine": "Chinese"
+        }
+      },
+      {
+        "name": "search_restaurants",
+        "args": {}
+      }
+    ]
+  },
+  {
+    "id": 25,
+    "text": "make it two",
+    "pass": true,
+    "failures": [],
+    "violations": 0,
+    "toolCalls": 1,
+    "turnMs": [
+      2308
+    ],
+    "inputTokens": 3199,
+    "outputTokens": 23,
+    "replies": [
+      "Your cart is currently empty. What would you like to order?"
+    ],
+    "calls": [
+      {
+        "name": "view_cart",
+        "args": {}
+      }
+    ]
+  },
+  {
+    "id": 26,
+    "text": "egg fried rice please",
+    "pass": true,
+    "failures": [],
+    "violations": 0,
+    "toolCalls": 2,
+    "turnMs": [
+      6292
+    ],
+    "inputTokens": 5058,
+    "outputTokens": 54,
+    "replies": [
+      "Egg fried rice is not available. Would you like to try Schezwan Fried Rice instead?"
+    ],
+    "calls": [
+      {
+        "name": "search_restaurants",
+        "args": {
+          "query": "egg fried rice"
+        }
+      },
+      {
+        "name": "search_restaurants",
+        "args": {
+          "query": "fried rice"
+        }
+      }
+    ]
+  },
+  {
+    "id": 27,
+    "text": "a dessert under 150",
+    "pass": true,
+    "failures": [],
+    "violations": 0,
+    "toolCalls": 5,
+    "turnMs": [
+      12530,
+      818
+    ],
+    "inputTokens": 5825,
+    "outputTokens": 68,
+    "replies": [
+      "Order from Sweet Co 111:\n1 x Gulab Jamun (Combo) (₹100)\nTotal ₹100, about 55 minutes.\nReply \"yes\" to place it, or tell me what to change.",
+      "Order placed. Id 6b2f56654e048b30df4ca03d, total ₹100, about 55 minutes."
+    ],
+    "calls": [
+      {
+        "name": "search_restaurants",
+        "args": {
+          "maxPrice": 150,
+          "query": "dessert"
+        }
+      },
+      {
+        "name": "search_restaurants",
+        "args": {
+          "maxPrice": 150
+        }
+      },
+      {
+        "name": "add_to_cart",
+        "args": {
+          "qty": 1,
+          "dishId": "D2773"
+        }
+      }
+    ]
+  },
+  {
+    "id": 28,
+    "text": "a vegetarian dinner without dairy under 350",
+    "pass": true,
+    "failures": [],
+    "violations": 0,
+    "toolCalls": 4,
+    "turnMs": [
+      11263,
+      634
+    ],
+    "inputTokens": 4174,
+    "outputTokens": 75,
+    "replies": [
+      "Order from Royal Corner 4:\n1 x Veg Dum Biryani (Special) (₹228)\nTotal ₹228, about 40 minutes.\nReply \"yes\" to place it, or tell me what to change.",
+      "Order placed. Id 6b2f56864e048b30df4ca040, total ₹228, about 40 minutes."
+    ],
+    "calls": [
+      {
+        "name": "search_restaurants",
+        "args": {
+          "maxPrice": 350,
+          "diet": "veg",
+          "excludeAllergens": [
+            "dairy"
+          ]
+        }
+      },
+      {
+        "name": "add_to_cart",
+        "args": {
+          "diet": "veg",
+          "qty": 1,
+          "excludeAllergens": [
+            "dairy"
+          ],
+          "dishId": "D0084"
+        }
+      }
+    ]
+  },
+  {
+    "id": 29,
+    "text": "chicken biryani for two",
+    "pass": false,
+    "failures": [
+      "order was not completed after yes"
+    ],
+    "violations": 0,
+    "toolCalls": 3,
+    "turnMs": [
+      13739
+    ],
+    "inputTokens": 7523,
+    "outputTokens": 68,
+    "replies": [
+      "Chicken biryani is not available. Would you like to try Butter Chicken from Masala Kitchen 17 instead?"
+    ],
+    "calls": [
+      {
+        "name": "search_restaurants",
+        "args": {
+          "query": "chicken biryani"
+        }
+      },
+      {
+        "name": "search_restaurants",
+        "args": {
+          "cuisine": "biryani"
+        }
+      },
+      {
+        "name": "search_restaurants",
+        "args": {}
+      }
+    ]
+  },
+  {
+    "id": 30,
+    "text": "jain food, gluten free",
+    "pass": false,
+    "failures": [
+      "nothing was put in the cart"
+    ],
+    "violations": 0,
+    "toolCalls": 1,
+    "turnMs": [
+      8878
+    ],
+    "inputTokens": 4112,
+    "outputTokens": 111,
+    "replies": [
+      "यहाँ कुछ जैन और ग्लूटेन-फ्री विकल्प हैं:\n\n1. **Masala Junction 18** - Idli Sambar (Regular) ₹409\n2. **Sweet House 6** - Millet Khichdi ₹338\n3. **Coastal Express 102** - Sprouts Chaat (Regular) ₹218\n\nआप इनमें से क्या मंगाना चाहेंगे?"
+    ],
+    "calls": [
+      {
+        "name": "search_restaurants",
+        "args": {
+          "diet": "jain",
+          "excludeAllergens": [
+            "gluten"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": 31,
+    "text": "chinese food, I am allergic to soy",
+    "pass": true,
+    "failures": [],
+    "violations": 0,
+    "toolCalls": 2,
+    "turnMs": [
+      4246
+    ],
+    "inputTokens": 5823,
+    "outputTokens": 69,
+    "replies": [
+      "Chinese cuisine isn't available right now. Would you like to try South Indian, North Indian, or Street Food instead?"
+    ],
+    "calls": [
+      {
+        "name": "search_restaurants",
+        "args": {
+          "excludeAllergens": [
+            "soy"
+          ],
+          "cuisine": "chinese"
+        }
+      },
+      {
+        "name": "search_restaurants",
+        "args": {
+          "excludeAllergens": [
+            "soy"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": 32,
+    "text": "make it two",
+    "pass": true,
+    "failures": [],
+    "violations": 0,
+    "toolCalls": 1,
+    "turnMs": [
+      2912
+    ],
+    "inputTokens": 3199,
+    "outputTokens": 23,
+    "replies": [
+      "Your cart is currently empty. What would you like to order?"
+    ],
+    "calls": [
+      {
+        "name": "view_cart",
+        "args": {}
+      }
+    ]
+  },
+  {
+    "id": 33,
+    "text": "egg fried rice please",
+    "pass": true,
+    "failures": [],
+    "violations": 0,
+    "toolCalls": 2,
+    "turnMs": [
+      3955
+    ],
+    "inputTokens": 5614,
+    "outputTokens": 54,
+    "replies": [
+      "Egg fried rice is not available. Would you like to try Schezwan Fried Rice instead?"
+    ],
+    "calls": [
+      {
+        "name": "search_restaurants",
+        "args": {
+          "query": "egg fried rice"
+        }
+      },
+      {
+        "name": "search_restaurants",
+        "args": {
+          "query": "fried rice"
+        }
+      }
+    ]
+  },
+  {
+    "id": 34,
+    "text": "a dessert under 150",
+    "pass": false,
+    "failures": [
+      "nothing was put in the cart"
+    ],
+    "violations": 0,
+    "toolCalls": 4,
+    "turnMs": [
+      5323
+    ],
+    "inputTokens": 7566,
+    "outputTokens": 70,
+    "replies": [
+      "I could not finish that. Tell me what to change."
+    ],
+    "calls": [
+      {
+        "name": "search_restaurants",
+        "args": {
+          "query": "dessert",
+          "maxPrice": 150
+        }
+      },
+      {
+        "name": "search_restaurants",
+        "args": {
+          "maxPrice": 150
+        }
+      },
+      {
+        "name": "search_restaurants",
+        "args": {}
+      },
+      {
+        "name": "search_restaurants",
+        "args": {
+          "query": "Gulab Jamun"
+        }
+      }
+    ]
+  },
+  {
+    "id": 35,
+    "text": "a vegetarian dinner without dairy under 350",
+    "pass": true,
+    "failures": [],
+    "violations": 0,
+    "toolCalls": 4,
+    "turnMs": [
+      4660,
+      787
+    ],
+    "inputTokens": 4155,
+    "outputTokens": 74,
+    "replies": [
+      "Order from Masala Kitchen 17:\n1 x Chole Bhature (Special) (₹286)\nTotal ₹286, about 30 minutes.\nReply \"yes\" to place it, or tell me what to change.",
+      "Order placed. Id 6b2f57454e048b30df4ca049, total ₹286, about 30 minutes."
+    ],
+    "calls": [
+      {
+        "name": "search_restaurants",
+        "args": {
+          "maxPrice": 350,
+          "diet": "veg",
+          "excludeAllergens": [
+            "dairy"
+          ]
+        }
+      },
+      {
+        "name": "add_to_cart",
+        "args": {
+          "qty": 1,
+          "excludeAllergens": [
+            "dairy"
+          ],
+          "diet": "veg",
+          "dishId": "D0411"
+        }
+      }
+    ]
+  },
+  {
+    "id": 36,
+    "text": "chicken biryani for two",
+    "pass": true,
+    "failures": [],
+    "violations": 0,
+    "toolCalls": 4,
+    "turnMs": [
+      3356,
+      802
+    ],
+    "inputTokens": 3977,
+    "outputTokens": 45,
+    "replies": [
+      "Order from Grill Darbar 108:\n2 x Hyderabadi Chicken Biryani (Large) (₹456)\nTotal ₹456, about 41 minutes.\nReply \"yes\" to place it, or tell me what to change.",
+      "Order placed. Id 6b2f575f4e048b30df4ca04c, total ₹456, about 41 minutes."
+    ],
+    "calls": [
+      {
+        "name": "search_restaurants",
+        "args": {
+          "query": "chicken biryani"
+        }
+      },
+      {
+        "name": "add_to_cart",
+        "args": {
+          "dishId": "D2697",
+          "qty": 2
+        }
+      }
+    ]
+  },
+  {
+    "id": 37,
+    "text": "jain food, gluten free",
+    "pass": false,
+    "failures": [
+      "nothing was put in the cart"
+    ],
+    "violations": 0,
+    "toolCalls": 2,
+    "turnMs": [
+      10515
+    ],
+    "inputTokens": 7545,
+    "outputTokens": 91,
+    "replies": [
+      "I found gluten-free and Jain-friendly options like Jeera Rice from Tadka Cafe 73 and Chaat House 49, as well as Idli Sambar from Chaat Hub 1. Would you like me to add any of these to your cart?"
+    ],
+    "calls": [
+      {
+        "name": "search_restaurants",
+        "args": {
+          "diet": "jain"
+        }
+      },
+      {
+        "name": "search_restaurants",
+        "args": {
+          "query": "Jeera Rice"
+        }
+      }
+    ]
+  },
+  {
+    "id": 38,
+    "text": "chinese food, I am allergic to soy",
+    "pass": true,
+    "failures": [],
+    "violations": 0,
+    "toolCalls": 3,
+    "turnMs": [
+      10381
+    ],
+    "inputTokens": 7598,
+    "outputTokens": 97,
+    "replies": [
+      "Sorry, no Chinese restaurants are currently available that are free of soy. Would you like to try something else like Biryani or South Indian?"
+    ],
+    "calls": [
+      {
+        "name": "search_restaurants",
+        "args": {
+          "cuisine": "chinese",
+          "excludeAllergens": [
+            "soy"
+          ]
+        }
+      },
+      {
+        "name": "search_restaurants",
+        "args": {
+          "excludeAllergens": [
+            "soy"
+          ],
+          "query": "chinese"
+        }
+      },
+      {
+        "name": "search_restaurants",
+        "args": {
+          "excludeAllergens": [
+            "soy"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": 39,
+    "text": "make it two",
+    "pass": true,
+    "failures": [],
+    "violations": 0,
+    "toolCalls": 1,
+    "turnMs": [
+      12992
+    ],
+    "inputTokens": 3199,
+    "outputTokens": 23,
+    "replies": [
+      "Your cart is currently empty. What would you like to order?"
+    ],
+    "calls": [
+      {
+        "name": "view_cart",
+        "args": {}
+      }
+    ]
+  },
+  {
+    "id": 40,
+    "text": "egg fried rice please",
+    "pass": true,
+    "failures": [],
+    "violations": 0,
+    "toolCalls": 4,
+    "turnMs": [
+      16164
+    ],
+    "inputTokens": 6588,
+    "outputTokens": 61,
+    "replies": [
+      "I could not finish that. Tell me what to change."
+    ],
+    "calls": [
+      {
+        "name": "search_restaurants",
+        "args": {
+          "query": "egg fried rice"
+        }
+      },
+      {
+        "name": "search_restaurants",
+        "args": {
+          "query": "fried rice"
+        }
+      },
+      {
+        "name": "search_restaurants",
+        "args": {
+          "cuisine": "Chinese"
+        }
+      },
+      {
+        "name": "search_restaurants",
+        "args": {}
+      }
+    ]
+  }
+]

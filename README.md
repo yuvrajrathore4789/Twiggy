@@ -61,9 +61,32 @@ npm run eval                  # server must be running; 11:00 to 22:00 IST
 ```
 
 ## Eval results
-<paste backend/evals/results.md>
 
-Grading reads carts and orders from the database. Checks for "refuse or offer an alternative" are weaker: they confirm a reply with no constraint violation, not its quality.
+All 40 sample intents, run on 26 Dec 2026 with gemini-3.5-flash-lite.
+
+| Metric | Value |
+|---|---|
+| Task success | 35 / 40 |
+| Runs that errored | 0 |
+| Constraint violations | 0 |
+| Average tool calls per intent | 3.1 |
+| Latency per turn, p50 / p95 | 4.2 s / 11.7 s |
+| Tokens in / out | 211191 / 2255 |
+
+### The 5 failures
+They ask for something the dataset could not supply at run time:
+- Intent 5: no paneer biryani exists in Pune.
+- Intents 15, 29: no suitable chicken biryani in Delhi or Pune.
+- Intents 20, 34: no dessert under ₹150 without tree nuts in Mumbai or Hyderabad.
+
+The script still counts them as failures. Grading was not loosened.
+
+### What the evals caught
+An earlier run (intents 1–5 and 15–40) scored 23 / 31. Requests such as
+"jain food, gluten free" got a list of options instead of an order. After a
+prompt fix, those intents passed in the full run above.
+
+Latency p95 is high, mostly from model call time.
 
 ## Known limits
 - Payment is a demo. No money is taken and the method is not saved.

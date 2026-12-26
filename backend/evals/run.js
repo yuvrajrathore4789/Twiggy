@@ -103,13 +103,17 @@ async function run({ id, profile, text, expect }) {
 }
 
 const intents = JSON.parse(await readFile(new URL('../data/intents.json', import.meta.url)));
-const chosen = intents.slice(0, Number(process.argv[2]) || intents.length);
+const [count, from = 1] = process.argv.slice(2).map(Number);
+const chosen = intents.slice(from - 1, count || intents.length);
+const outFile = new URL('results.json', import.meta.url);
 await connectDb();
 
 const hour = new Date(Date.now() + 330 * 60000).getUTCHours();
 if (hour < 11 || hour >= 22) console.warn('Warning: many restaurants are closed now. Run between 11:00 and 22:00 IST.');
 
-const results = [];
+// When resuming, keep the saved results that come before the starting point
+const saved = from > 1 ? JSON.parse(await readFile(outFile).catch(() => '[]')) : [];
+const results = saved.filter((r) => r.id < from);
 for (const intent of chosen) {
   try {
     results.push(await run(intent));
@@ -118,6 +122,7 @@ for (const intent of chosen) {
   }
   const r = results.at(-1);
   console.log(`${r.pass ? 'PASS' : 'FAIL'} ${r.id} ${r.text} ${r.failures.join('; ')}`);
+  await writeFile(outFile, JSON.stringify(results, null, 2));
   await sleep(DELAY);
 }
 

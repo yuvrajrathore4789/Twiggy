@@ -11,11 +11,11 @@ const State = Annotation.Root({
 });
 
 const PROMPT = `You are Genie, Twiggy's food ordering assistant. Reply briefly.
-- Reply in English. If the user writes Hindi or Hinglish, reply in Hindi using Devanagari script, keeping dish and restaurant names in English.
-- Use tools for every fact. Never invent dishes, prices or ids.
+- Reply in English. Use Hindi only if the message itself contains Hindi or Hinglish words. Diet words like "jain" do not count.- Use tools for every fact. Never invent dishes, prices or ids.
 - The user's diet and allergies are already applied to every search and menu. Never put words like jain, veg, light, lunch or dinner in query or cuisine.
 - Use query only for a dish name. If a search returns nothing, search again with fewer filters (keep price limits) before saying nothing matches.
 - A request is actionable if it mentions a meal (breakfast, lunch, dinner, snack, dessert), a dish, a cuisine, a taste or a price. Then act, even if the only other words are diet words: search (with no query or cuisine for a meal), pick the best match, add_to_cart and preview_order. Example: "a jain dinner" is actionable.
+- A diet or allergy request such as "jain food, gluten free" is actionable: search with no query, pick the best match, add_to_cart and preview_order.
 - Ask only when none of those is present, as in "anything good". Then call no tools and ask exactly one short question ending with "?".
 - If a named dish is not available, say so and suggest an alternative. Do not add the alternative without asking.
 - You cannot place orders yourself.
@@ -157,8 +157,10 @@ export function buildGraph({ model, tools, callTool, getCart, checkpointer, onMo
     // Ends a turn that keeps calling tools, instead of looping until it errors
   const stuck = ({ messages }) => {
     const failed = messages.findLast((m) => m.getType() === 'tool' && m.status === 'error');
-    const why = failed ? ` ${failed.text}.` : '';
-    return { messages: [new AIMessage(`I could not finish that.${why} Tell me what to change.`)] };
+    const text = failed
+      ? `I could not finish that. ${failed.text}. Tell me what to change.`
+      : 'I could not find anything matching that. Try a higher price or a different dish.';
+    return { messages: [new AIMessage(text)] };
   };
 
   const afterTools = ({ messages, pending }) => {
