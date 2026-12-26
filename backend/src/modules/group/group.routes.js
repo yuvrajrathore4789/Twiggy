@@ -21,3 +21,10 @@ groupRoutes.post('/:code/preview', async (req, res) => {
 groupRoutes.post('/:code/place', async (req, res) => {
   res.json(await groups.placeGroup(req.user, req.params.code, String(req.body.confirmationId)));
 });
+
+groupRoutes.post('/:code/ready', async (req, res) => {
+  res.json(await groups.setReady(req.user, req.params.code, req.body?.ready === true));
+});
+groupRoutes.post('/:code/lock', async (req, res) => {
+  res.json(await groups.setLock(req.user, req.params.code, req.body?.locked === true));
+});

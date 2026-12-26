@@ -6,6 +6,8 @@ const schema = new mongoose.Schema(
     hostId: mongoose.Schema.Types.ObjectId,
     restaurantId: String,
     items: [{ _id: false, userId: mongoose.Schema.Types.ObjectId, by: String, dishId: String, qty: Number }],
+    ready: [String], // user ids who have finished adding
+    locked: { type: Boolean, default: false },
     orderId: { type: String, default: null },
     createdAt: { type: Date, default: Date.now, expires: 7200 }, // links last 2 hours
   },

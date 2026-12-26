@@ -37,7 +37,7 @@ export async function viewGroup(user, code, now = new Date()) {
   const dishes = await Dish.find({ _id: { $in: group.items.map((i) => i.dishId) } }).lean();
   const byId = new Map(dishes.map((d) => [d._id, d]));
   const items = group.items.map((i) => ({
-    dishId: i.dishId, qty: i.qty, by: i.by, mine: String(i.userId) === String(user._id),
+    dishId: i.dishId, qty: i.qty, by: i.by, mine: String(i.userId) === String(user._id), ready: (group.ready || []).includes(String(i.userId)),
     name: byId.get(i.dishId).name, price: byId.get(i.dishId).price,
   }));
   return {
@@ -46,6 +46,8 @@ export async function viewGroup(user, code, now = new Date()) {
     items,
     total: items.reduce((sum, i) => sum + i.price * i.qty, 0),
     isHost: String(group.hostId) === String(user._id),
+    locked: group.locked,
+    iAmReady: (group.ready || []).includes(String(user._id)),
     orderId: group.orderId,
   };
 }
@@ -53,13 +55,15 @@ export async function viewGroup(user, code, now = new Date()) {
 export async function setGroupItem(user, code, dishId, qty, now = new Date()) {
   const group = await find(code);
   if (group.orderId) throw new HttpError(409, 'This group order is already placed');
+  if (group.locked) throw new HttpError(409, 'The host has locked this group');
   if (qty > 0) {
     const dish = await Dish.findById(dishId).lean();
     if (!dish || dish.restaurantId !== group.restaurantId) throw new HttpError(404, 'Dish not on this menu');
     const reason = blockReason(dish, rulesFor(user));
     if (reason) throw new HttpError(422, `Cannot add ${dish.name}: ${reason}`);
   }
-  const open = { code, orderId: null };
+  const open = { code, orderId: null, locked: { $ne: true } };
+  await Group.updateOne(open, { $pull: { ready: String(user._id) } });
   await Group.updateOne(open, { $pull: { items: { userId: user._id, dishId } } });
   if (qty > 0) {
     await Group.updateOne(open, { $push: { items: { userId: user._id, by: user.email.split('@')[0], dishId, qty } } });
@@ -117,4 +121,18 @@ export async function placeGroup(host, code, confirmationId, now = new Date()) {
   });
   await Group.updateOne({ code }, { orderId: order.id });
   return { orderId: order.id, total: view.total };
+}
+
+export async function setReady(user, code, ready) {
+  await find(code);
+  const change = ready ? { $addToSet: { ready: String(user._id) } } : { $pull: { ready: String(user._id) } };
+  await Group.updateOne({ code, orderId: null }, change);
+  return viewGroup(user, code);
+}
+
+export async function setLock(user, code, locked) {
+  const group = await find(code);
+  if (String(group.hostId) !== String(user._id)) throw new HttpError(403, 'Only the host can lock the group');
+  await Group.updateOne({ code, orderId: null }, { locked });
+  return viewGroup(user, code);
 }

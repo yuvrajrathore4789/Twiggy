@@ -78,6 +78,7 @@ All 40 sample intents, run on 26 Dec 2026 with gemini-3.5-flash-lite.
 | Average tool calls per intent | 3.1 |
 | Latency per turn, p50 / p95 | 4.2 s / 11.7 s |
 | Tokens in / out | 211191 / 2255 |
+| Cost (estimate at paid rates; run used the free tier) | $0.069 total, $0.0017 per intent |
 
 ### The 5 failures
 They ask for something the dataset could not supply at run time:

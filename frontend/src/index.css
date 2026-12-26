@@ -241,3 +241,4 @@ label.choice, fieldset label.check { padding: .5rem .9rem; border: 1px solid var
 .connect { display: grid; gap: 1rem; max-width: 46rem; margin: 0 auto; }
 .connect pre { overflow-x: auto; padding: 1rem; font-size: .8rem; background: var(--raised); border-radius: 12px; }
 @media (max-width: 860px) { header { overflow-x: auto; gap: .5rem; } header button { white-space: nowrap; padding: .4rem .6rem; } }
+.groupbar { position: sticky; bottom: .5rem; z-index: 5; display: flex; justify-content: space-between; align-items: center; gap: .6rem; padding: .8rem 1rem; background: var(--surface); border: 1px solid var(--accent); border-radius: 16px; }

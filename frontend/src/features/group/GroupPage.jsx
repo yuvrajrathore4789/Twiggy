@@ -7,6 +7,9 @@ export default function GroupPage() {
   const [group, setGroup] = useState(null);
   const [review, setReview] = useState(null);
   const [error, setError] = useState('');
+  const [q, setQ] = useState('');
+  const [copied, setCopied] = useState(false);
+  const [sort, setSort] = useState('none');
 
   const run = (task) => { setError(''); task().catch((e) => setError(e.message)); };
 
@@ -35,6 +38,10 @@ export default function GroupPage() {
     setGroup(await api(`/group/${code}`));
   });
   const mine = (dishId) => group.items.find((i) => i.mine && i.dishId === dishId)?.qty ?? 0;
+  const post = (path, body) => run(async () => {
+    setReview(null);
+    setGroup(await api(`/group/${code}/${path}`, { method: 'POST', body }));
+  });
 
   if (!code) {
     return (
@@ -53,30 +60,57 @@ export default function GroupPage() {
   }
   if (!group) return <p>{error || 'Loading…'}</p>;
 
+    const people = [...new Set(group.items.map((i) => i.by))];
+  const menu = group.menu
+    .filter((d) => d.name.toLowerCase().includes(q.toLowerCase()))
+    .sort((a, b) => (sort === 'price' ? a.price - b.price : sort === 'spice' ? b.spiceLevel - a.spiceLevel : 0));
+  const reviewOrder = () => run(async () => {
+    setGroup(await api(`/group/${code}/lock`, { method: 'POST', body: { locked: true } }));
+    setReview(await api(`/group/${code}/preview`, { method: 'POST', body: { confirmHighValue: Boolean(review) } }));
+  });
+
   return (
     <div className="connect">
       <h1>👥 {group.restaurant}</h1>
-      <button className="quiet" onClick={() => navigator.clipboard.writeText(location.href)}>Copy invite link</button>
+      <button className="quiet" onClick={() => navigator.clipboard.writeText(location.href).then(() => setCopied(true))}>
+        {copied ? '✓ Link copied' : 'Copy invite link'}
+      </button>
       {error && <p role="alert">{error}</p>}
+      {group.orderId && <p>✓ Order placed. The host can track it in Orders.</p>}
+      {group.locked && !group.orderId && <p>🔒 The group is locked while the host checks out.</p>}
+
       <section className="card">
-        <h2>Group cart · ₹{group.total}</h2>
-        {group.items.map((i) => (
-          <div key={i.by + i.dishId} className="line"><span>{i.by}: {i.qty} × {i.name}</span><span>₹{i.price * i.qty}</span></div>
-        ))}
-        {group.orderId && <p>✓ Order placed. The host can track it in Orders.</p>}
-        {!group.orderId && group.isHost && group.items.length > 0 && (
-          review?.confirmationId
-            ? <button className="wide" onClick={place}>Confirm and place · ₹{review.total}</button>
-            : <button className="wide" onClick={() => preview(Boolean(review))}>{review ? 'Above ₹2000. Continue?' : 'Review order'}</button>
-        )}
+        <h2>Split the bill</h2>
+        {!people.length && <p className="muted">Nothing added yet. Share the link with friends.</p>}
+        {people.map((name) => {
+          const theirs = group.items.filter((i) => i.by === name);
+          return (
+            <div key={name}>
+              <div className="line">
+                <b>{name} {theirs[0].ready && '✅'}</b>
+                <b>₹{theirs.reduce((s, i) => s + i.price * i.qty, 0)}</b>
+              </div>
+              {theirs.map((i) => <p key={i.dishId} className="muted">{i.qty} × {i.name}</p>)}
+            </div>
+          );
+        })}
       </section>
-      {!group.orderId && (
+
+      {!group.orderId && !group.locked && (
         <section className="card">
           <h2>Add your dishes</h2>
           <p className="muted">Only dishes safe for your diet and allergies.</p>
-          {group.menu.map((d) => (
+          <div className="two">
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search dishes" aria-label="Search dishes" />
+            <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort dishes">
+              <option value="none">Menu order</option>
+              <option value="price">Price: low to high</option>
+              <option value="spice">Spiciest first</option>
+            </select>
+          </div>
+          {menu.map((d) => (
             <div key={d.id} className="line">
-              <span>{d.name} · ₹{d.price}</span>
+              <span>{d.name} · ₹{d.price} {'🌶️'.repeat(d.spiceLevel >= 4 ? 1 : 0)}</span>
               <span className="row">
                 <button className="quiet" aria-label={`One less ${d.name}`} disabled={!mine(d.id)} onClick={() => setQty(d.id, mine(d.id) - 1)}>−</button>
                 {mine(d.id)}
@@ -85,6 +119,23 @@ export default function GroupPage() {
             </div>
           ))}
         </section>
+      )}
+
+      {!group.orderId && (
+        <div className="groupbar">
+          <b>Total ₹{group.total}</b>
+          <span className="row">
+            {!group.isHost && group.items.some((i) => i.mine) && (
+              <button onClick={() => post('ready', { ready: !group.iAmReady })}>{group.iAmReady ? '✅ Done' : 'I’m done'}</button>
+            )}
+            {group.isHost && group.locked && <button className="quiet" onClick={() => post('lock', { locked: false })}>Unlock</button>}
+            {group.isHost && group.items.length > 0 && (
+              review?.confirmationId
+                ? <button onClick={place}>Confirm · ₹{review.total}</button>
+                : <button onClick={reviewOrder}>{review ? 'Above ₹2000. Continue?' : 'Lock and review'}</button>
+            )}
+          </span>
+        </div>
       )}
     </div>
   );
