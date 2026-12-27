@@ -58,7 +58,7 @@ export default function GroupPage() {
       </div>
     );
   }
-  if (!group) return <p>{error || 'Loading…'}</p>;
+  if (!group) return <p>{error || 'Loading…'} {error && <a href="/">Start over</a>}</p>;
 
     const people = [...new Set(group.items.map((i) => i.by))];
   const menu = group.menu
