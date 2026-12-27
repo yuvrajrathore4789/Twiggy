@@ -5,10 +5,7 @@ Order food from an AI assistant over MCP, or from Twiggy's own chat.
 **Live:** https://twiggy-rh8b.onrender.com
 **MCP endpoint:** https://twiggy-rh8b.onrender.com/mcp
 
-Tested on the live server with <Claude web / MCP Inspector>.
-
-## Get a test token
-curl -X POST https://twiggy-rh8b.onrender.com/api/eval/token -H "Content-Type: application/json" -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
+Tested on the live server with MCP Inspector. Design details are in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 Stack: Express, MongoDB Atlas, React (Vite), MCP (Streamable HTTP), LangGraph, Gemini.
 
@@ -19,6 +16,28 @@ Stack: Express, MongoDB Atlas, React (Vite), MCP (Streamable HTTP), LangGraph, G
 - MCP server with per-user tokens and typed input and output schemas
 - Chat with tool trace, dish cards and a confirmation before every order
 - Bonus: voice input and spoken replies, Hinglish, time-of-day suggestions, "my usual", group orders
+
+## Get a test token
+```
+curl -X POST https://twiggy-rh8b.onrender.com/api/eval/token -H "Content-Type: application/json" -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
+```
+Diet: veg, jain, eggetarian, nonveg. Use the token as the Bearer token for the MCP endpoint.
+
+## Try it in MCP Inspector
+Run `npx @modelcontextprotocol/inspector`, choose Streamable HTTP, enter the MCP endpoint and add the header `Authorization: Bearer <token>`.
+
+## MCP tools
+| Tool | Purpose |
+|---|---|
+| search_restaurants | Open restaurants with safe dishes |
+| get_menu | Safe dishes of one restaurant |
+| get_suggestions | Usual dishes and time-of-day picks |
+| add_to_cart | Set a dish quantity (0 removes) |
+| view_cart | Items and total |
+| preview_order | Returns a confirmation id (valid 5 minutes) |
+| place_order | Needs that confirmation id |
+| track_order | Order status |
+| cancel_order | Only while placed or accepted |
 
 ## Run locally
 Needs Node 20+, a MongoDB connection string and a Gemini API key.
@@ -34,29 +53,6 @@ cd ../frontend           # second terminal
 npm install
 npm run dev              # http://localhost:5173
 ```
-
-## Get a test token
-```
-curl -X POST <base-url>/api/eval/token -H "Content-Type: application/json" \
-  -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
-```
-Diet: veg, jain, eggetarian, nonveg. Use the token as the Bearer token for `<base-url>/mcp`.
-
-## Try it in MCP Inspector
-Run `npx @modelcontextprotocol/inspector`, choose Streamable HTTP, enter the `/mcp` URL and add the header `Authorization: Bearer <token>`.
-
-## MCP tools
-| Tool | Purpose |
-|---|---|
-| search_restaurants | Open restaurants with safe dishes |
-| get_menu | Safe dishes of one restaurant |
-| get_suggestions | Usual dishes and time-of-day picks |
-| add_to_cart | Set a dish quantity (0 removes) |
-| view_cart | Items and total |
-| preview_order | Returns a confirmation id (valid 5 minutes) |
-| place_order | Needs that confirmation id |
-| track_order | Order status |
-| cancel_order | Only while placed or accepted |
 
 ## Tests and evals
 ```
@@ -94,6 +90,7 @@ An earlier run (intents 1–5 and 15–40) scored 23 / 31. Requests such as
 prompt fix, those intents passed in the full run above.
 
 Latency p95 is high, mostly from model call time.
+Full results: `backend/evals/results.md`. Before the fix: `backend/evals/results-full.md`.
 
 ## Known limits
 - Payment is a demo. No money is taken and the method is not saved.
@@ -101,3 +98,10 @@ Latency p95 is high, mostly from model call time.
 - Delivery is free, and order status is simulated.
 - Group orders work in the web app only, not over MCP.
 - Restaurants have opening hours, so late-night searches return little.
+- An allergy mentioned only in chat doesn't apply to dish cards shown before it was mentioned. Add it to the profile to enforce it everywhere.
+- For outside MCP clients, the server cannot prove a human said yes.
+
+## Next steps
+- Real payments
+- Lower p95 latency
+- Group ordering over MCP
