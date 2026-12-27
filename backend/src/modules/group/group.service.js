@@ -136,3 +136,16 @@ export async function setLock(user, code, locked) {
   await Group.updateOne({ code, orderId: null }, { locked });
   return viewGroup(user, code);
 }
+
+export async function listGroups(user) {
+  const { byId } = await catalog();
+  const groups = await Group.find({ $or: [{ hostId: user._id }, { 'items.userId': user._id }] })
+    .sort({ createdAt: -1 })
+    .lean();
+  return groups.map((g) => ({
+    code: g.code,
+    restaurant: byId.get(g.restaurantId)?.name,
+    isHost: String(g.hostId) === String(user._id),
+    placed: Boolean(g.orderId),
+  }));
+}

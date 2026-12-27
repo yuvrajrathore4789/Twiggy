@@ -10,6 +10,7 @@ groupRoutes.use(requireAuth, loadUser);
 groupRoutes.post('/', async (req, res) => {
   res.status(201).json(await groups.createGroup(req.user, z.string().parse(req.body.restaurantId)));
 });
+groupRoutes.get('/', async (req, res) => res.json({ groups: await groups.listGroups(req.user) }));
 groupRoutes.get('/:code', async (req, res) => res.json(await groups.viewGroup(req.user, req.params.code)));
 groupRoutes.put('/:code/items', async (req, res) => {
   const { dishId, qty } = z.object({ dishId: z.string(), qty: z.number().int().min(0).max(20) }).parse(req.body);
