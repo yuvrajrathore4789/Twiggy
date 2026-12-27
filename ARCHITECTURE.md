@@ -90,3 +90,23 @@ LangGraph checkpoints per user and thread. No RAG: the data is structured, so da
 ## Limits
 - For external MCP clients, the server cannot prove a human said yes.
 - Chat limits are detected by English and some Hinglish keywords, so other phrasings can be missed.
+
+## Data model
+| Collection | Holds |
+|---|---|
+| users | Login, diet, allergies, city, budget, MCP token hash |
+| sessions | Hashed refresh tokens |
+| restaurants, dishes | Seeded catalog |
+| carts | One per user, plus limits said in chat |
+| confirmations | Cart hash, expiry, used time |
+| orders | Item and price snapshot, timestamps |
+| groups | Shared group cart |
+
+LangGraph checkpoint collections store conversations.
+
+## Trade-offs
+- Catalog cached in memory: faster, but needs a restart after reseeding.
+- Order status computed from time: no background worker, but it is only a simulation.
+- Keyword rules for chat limits: predictable, but can miss unusual phrasing.
+- No RAG: exact database filters suit structured data, but vague requests rely on the model.
+- One service on a free host: simple, but limited in speed and capacity.

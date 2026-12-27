@@ -105,3 +105,22 @@ Full results: `backend/evals/results.md`. Before the fix: `backend/evals/results
 - Real payments
 - Lower p95 latency
 - Group ordering over MCP
+
+## Test login
+Email: demo@twiggy.test
+Password: Twiggy@0207
+
+## Feature status
+| Feature | Status |
+|---|---|
+| M1 to M5: auth, commerce API, MCP, agent, guardrails | Done |
+| M6 evals | Done: 35/40 |
+| Streaming chat and tool trace | Done |
+| "My usual" from past orders | Done |
+| Live order tracking (SSE) | Done |
+| Voice, Hinglish, time-of-day suggestions | Done, voice quality depends on the browser |
+| Group orders | Done, web only |
+| Payments | Demo only |
+
+## AI usage log
+I used Claude (Anthropic) throughout. It wrote most of the code and drafts of these docs, and helped with design and debugging. I set up and ran the project, tested it, reported bugs and UI problems, chose features, ran the evals and deployed it.
